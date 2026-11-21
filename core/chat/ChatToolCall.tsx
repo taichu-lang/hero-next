@@ -34,7 +34,7 @@ export function ChatToolCall({ name, result, Icon, cmd }: ToolCallProps) {
             <div className="divide-border bg-background border-border mt-2 divide-y overflow-hidden rounded-lg border font-mono text-sm">
               <div className="flex gap-3 px-3 py-2">
                 <span className="text-muted w-9 shrink-0">IN</span>
-                <pre className="min-w-0 flex-1 overflow-y-auto break-words whitespace-pre-wrap">{cmd}</pre>
+                <pre className="min-w-0 flex-1 overflow-y-auto wrap-break-word whitespace-pre-wrap">{cmd}</pre>
               </div>
               <div className="flex gap-3 px-3 py-2">
                 <span className="text-muted w-9 shrink-0">OUT</span>

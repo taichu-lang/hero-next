@@ -134,6 +134,7 @@ function newTurn(seq: number, messages: Message[]): Turn {
     iterations: 0,
     created_at: 0,
     updated_at: 0,
+    annotations: [],
   };
 }
 

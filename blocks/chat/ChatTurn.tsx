@@ -1,6 +1,6 @@
 "use client";
 
-import { Typography } from "@heroui/react";
+import { Button, Popover, Typography } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import {
   ChatReasoning,
@@ -11,10 +11,14 @@ import {
   TurnBubble,
   TurnBubbleMetadata,
   TurnContextProvider,
+  useTurnContext,
 } from "hero-next/chat";
+import { LinkIcon } from "hero-next/icons/Link";
+import { HoverPopover } from "hero-next/layout";
 import { HammerIcon } from "lucide-react";
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { Streamdown } from "streamdown";
+import { useAnnotationListView } from "./AnnotationListView";
 import { ChatToolCalls } from "./ChatToolCalls";
 
 /**
@@ -53,7 +57,11 @@ export const ChatTurn = memo(function ChatTurn({
             <AssistantContents key={m.id} message={m} />
           ))}
 
-          {turn.status !== "running" && <TurnBubbleMetadata enableTurnInfo={true} />}
+          {turn.status !== "running" && (
+            <TurnBubbleMetadata enableTurnInfo={true}>
+              <AnnotationSourcesAction />
+            </TurnBubbleMetadata>
+          )}
         </TurnBubble>
       )}
 
@@ -121,6 +129,7 @@ function Markdown({ children, isAnimating }: { children: string; isAnimating?: b
       allowedTags={{
         // id, name are default tags.
         skill: ["source"],
+        source: [],
       }}
       components={{
         h1: ({ children, ref, className }) => (
@@ -156,9 +165,77 @@ function Markdown({ children, isAnimating }: { children: string; isAnimating?: b
             </a>
           );
         },
+        source: ({ id }) => <AnnotationSource id={id as string} />,
       }}
     >
       {children}
     </Streamdown>
+  );
+}
+
+function AnnotationSource({ id }: { id: string }) {
+  const {
+    turn: { annotations },
+    addAcceptedSource,
+  } = useTurnContext();
+
+  useEffect(() => {
+    addAcceptedSource(id);
+  }, [addAcceptedSource, id]);
+
+  if (!annotations || annotations.length === 0) {
+    return null;
+  }
+
+  const source = annotations.find((a) => a.id === id);
+  if (!source) {
+    return null;
+  }
+
+  const title = source.title || new URL(source.url).host;
+
+  return (
+    <HoverPopover
+      trigger={
+        <a
+          href={source.url}
+          target="_blank"
+          className="bg-default mr-0.5 inline-block max-w-20 truncate rounded-full px-2 py-px align-middle text-xs font-normal"
+        >
+          {title}
+        </a>
+      }
+      className="max-w-xs hover:cursor-pointer"
+      placement="bottom left"
+    >
+      <a href={source.url} target="_blank" autoFocus={false}>
+        <Popover.Heading>{title}</Popover.Heading>
+        {source.content && <p className="text-muted line-clamp-6 pt-2 text-sm">{source.content}</p>}
+      </a>
+    </HoverPopover>
+  );
+}
+
+export function AnnotationSourcesAction() {
+  const { setOpen, setAnnotations, setAccepted } = useAnnotationListView();
+  const {
+    turn: { annotations },
+    acceptedSources,
+  } = useTurnContext();
+
+  if (annotations.length === 0) {
+    return null;
+  }
+
+  const handleOpen = () => {
+    setOpen(true);
+    setAnnotations(annotations);
+    setAccepted(acceptedSources);
+  };
+
+  return (
+    <Button onClick={handleOpen} variant="ghost" size="sm" isIconOnly>
+      <LinkIcon className="text-muted size-4 -rotate-45" />
+    </Button>
   );
 }

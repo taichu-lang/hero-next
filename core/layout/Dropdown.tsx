@@ -1,54 +1,76 @@
 "use client";
 
 import { cn, Dropdown, DropdownItemProps } from "@heroui/react";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { HoverTriggerProps } from "../hover";
 
 export function HoverDropdown({
-  closeDelay = 500,
+  openDelay = 100,
+  closeDelay = 200,
   trigger,
   children,
 }: {
+  openDelay?: number;
   closeDelay?: number;
-  trigger: React.ReactNode;
+  trigger: React.ReactElement<HoverTriggerProps>;
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState<boolean>(false);
-  const closeTimer = useRef<number | null>(null);
+  const timer = useRef<number | null>(null);
 
-  const clearTimers = useCallback(() => {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current);
-      closeTimer.current = null;
+  const clearTimer = useCallback(() => {
+    if (timer.current !== null) {
+      clearTimeout(timer.current);
+      timer.current = null;
     }
   }, []);
 
+  useEffect(() => clearTimer, [clearTimer]);
+
   const handleEnter = useCallback(() => {
-    clearTimers();
-    setOpen(true);
-  }, [clearTimers]);
+    clearTimer();
+    timer.current = window.setTimeout(() => setOpen(true), openDelay);
+  }, [clearTimer, openDelay]);
 
   const handleLeave = useCallback(() => {
-    clearTimers();
-    closeTimer.current = window.setTimeout(() => {
-      setOpen(false);
-    }, closeDelay);
-  }, [clearTimers, closeDelay]);
+    clearTimer();
+    timer.current = window.setTimeout(() => setOpen(false), closeDelay);
+  }, [clearTimer, closeDelay]);
+
+  const Trigger = React.cloneElement(trigger, {
+    onMouseEnter: (e: React.MouseEvent<never>) => {
+      trigger.props.onMouseEnter?.(e);
+      handleEnter();
+    },
+    onMouseLeave: (e: React.MouseEvent<never>) => {
+      trigger.props.onMouseLeave?.(e);
+      handleLeave();
+    },
+  });
 
   return (
-    <div onMouseEnter={handleEnter} onMouseLeave={handleLeave}>
-      <Dropdown isOpen={open}>
-        {trigger}
-        <Dropdown.Popover
-          placement="right"
-          onMouseEnter={() => {
-            clearTimers();
-          }}
-          onMouseLeave={handleLeave}
-        >
-          <Dropdown.Menu>{children}</Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
-    </div>
+    <Dropdown
+      isOpen={open}
+      // Only honor dismissals (blur / Escape); opening is hover-driven.
+      onOpenChange={(next) => {
+        if (!next) {
+          clearTimer();
+          setOpen(false);
+        }
+      }}
+    >
+      {Trigger}
+      <Dropdown.Popover
+        isNonModal
+        placement="right"
+        onMouseEnter={() => {
+          clearTimer();
+        }}
+        onMouseLeave={handleLeave}
+      >
+        <Dropdown.Menu>{children}</Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 }
 

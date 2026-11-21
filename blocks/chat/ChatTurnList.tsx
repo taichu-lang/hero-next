@@ -344,7 +344,7 @@ export function ChatScrollArea({ children, className }: { children: React.ReactN
   return (
     <div
       ref={setContainer}
-      className={cn("flex h-full flex-col overflow-y-auto", className)}
+      className={cn("flex h-full flex-1 flex-col overflow-y-auto", className)}
       style={{ overflowAnchor: "none" }}
     >
       <ChatViewProvider key={pathname} scroll={container}>

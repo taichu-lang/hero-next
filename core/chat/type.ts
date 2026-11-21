@@ -75,6 +75,13 @@ export function CollectMessagesText(messages: Message[]): string {
 
 export type TurnStatus = "running" | "done" | "failed" | "interrupted";
 
+export interface AnnotationEvidence {
+  id: string;
+  url: string;
+  title: string;
+  content: string;
+}
+
 // One turn is everything the agent produced for one user input: the user message(s) plus every
 // assistant message of all iterations (reasoning, tool calls, text). The message list rendering
 // is turn-based; messages inside a turn keep their own bubbles.
@@ -87,6 +94,7 @@ export interface Turn {
   created_at: number;
   updated_at: number;
   messages: Message[];
+  annotations: AnnotationEvidence[];
 }
 
 // {@ Arguments of QuestionTool

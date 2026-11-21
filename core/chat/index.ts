@@ -14,6 +14,7 @@ export { ChatViewProvider, useChatView, useChatViewActions, useChatViewScrollEle
 export { TurnContextProvider, useTurnContext } from "./TurnContext";
 export {
   getTurnKey,
+  type AnnotationEvidence,
   type HumanConfirmation,
   type Message,
   type QuestionToolArgs,
@@ -23,3 +24,4 @@ export {
   type ToolResultContent,
   type Turn,
 } from "./type";
+export { WebFetchToolCall, WebSearchToolCall } from "./WebToolCall";

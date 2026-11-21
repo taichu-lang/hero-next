@@ -1,5 +1,5 @@
 import { Chip } from "@heroui/react";
-import { ChatToolCall, ToolCallContent } from "hero-next/chat";
+import { ChatToolCall, ToolCallContent, WebFetchToolCall, WebSearchToolCall } from "hero-next/chat";
 import { CircleCheckBigIcon, HammerIcon, TerminalIcon } from "lucide-react";
 
 interface SkillToolInput {
@@ -8,6 +8,15 @@ interface SkillToolInput {
 
 interface ExecCommandInput {
   cmd: string;
+}
+
+interface WebSearchInput {
+  query: string;
+}
+
+interface WebFetchInput {
+  query?: string;
+  url: string;
 }
 
 function SkillTool({ name, arguments: args }: ToolCallContent) {
@@ -29,11 +38,25 @@ function ExecCommandTool({ name, arguments: args, result }: ToolCallContent) {
   return <ChatToolCall name={name} result={result} cmd={input.cmd} Icon={TerminalIcon} />;
 }
 
+function WebSearchTool({ name, arguments: args, result }: ToolCallContent) {
+  const input = JSON.parse(args) as WebSearchInput;
+  return <WebSearchToolCall name={name} completed={!!result} query={input.query} />;
+}
+
+function WebFetchTool({ name, arguments: args, result }: ToolCallContent) {
+  const input = JSON.parse(args) as WebFetchInput;
+  return <WebFetchToolCall name={name} completed={!!result} query={input.query} url={input.url} />;
+}
+
 export function ChatToolCalls({ name, ...props }: ToolCallContent) {
   switch (name) {
+    case "web_search":
+      return <WebSearchTool name={name} {...props} />;
+    case "web_fetch":
+      return <WebFetchTool name={name} {...props} />;
     case "skill":
       return <SkillTool name={name} {...props} />;
-    case "exec-command":
+    case "exec_command":
       return <ExecCommandTool name={name} {...props} />;
     default:
       return null;

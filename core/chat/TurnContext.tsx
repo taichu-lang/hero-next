@@ -1,10 +1,13 @@
 "use client";
 
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { Turn } from "./type";
 
 export interface TurnContextValue {
   turn: Turn;
+  acceptedSources: string[];
+
+  addAcceptedSource: (source: string) => void;
 }
 
 export const TurnContext = createContext<TurnContextValue | null>(null);
@@ -19,6 +22,22 @@ export function useTurnContext(): TurnContextValue {
 }
 
 export function TurnContextProvider({ children, turn }: { children: React.ReactNode; turn: Turn }) {
-  const value = useMemo(() => ({ turn }), [turn]);
-  return <TurnContext.Provider value={value}>{children}</TurnContext.Provider>;
+  const turnMemo = useMemo(() => turn, [turn]);
+  const [acceptedSources, setAcceptedSources] = useState<string[]>([]);
+
+  const addAcceptedSource = useCallback((source: string) => {
+    setAcceptedSources((prev) => {
+      if (prev.includes(source)) {
+        return prev;
+      }
+
+      return [...prev, source];
+    });
+  }, []);
+
+  return (
+    <TurnContext.Provider value={{ turn: turnMemo, acceptedSources, addAcceptedSource }}>
+      {children}
+    </TurnContext.Provider>
+  );
 }

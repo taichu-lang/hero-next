@@ -23,6 +23,10 @@
     "reasoning": {
       "thinking": "思考中...",
       "thought": "已思考"
+    },
+    "annotation": {
+      "sources": "引用源",
+      "more": "更多"
     }
   },
   "theme": {

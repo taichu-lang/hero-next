@@ -1,0 +1,106 @@
+"use client";
+
+import { Button, Separator } from "@heroui/react";
+import { cn } from "@heroui/styles";
+import { AnnotationEvidence } from "hero-next/chat";
+import { XIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { createContext, useContext, useState } from "react";
+
+interface AnnotationListState {
+  open: boolean;
+  annotations: AnnotationEvidence[];
+  accepted: string[];
+
+  setOpen: (open: boolean) => void;
+  setAnnotations: (annotations: AnnotationEvidence[]) => void;
+  setAccepted: (accepted: string[]) => void;
+}
+
+const AnnotationListViewContext = createContext<AnnotationListState | null>(null);
+
+export function useAnnotationListView() {
+  const ctx = useContext(AnnotationListViewContext);
+  if (!ctx) {
+    throw new Error("useAnnotationListView must be used within a AnnotationListViewProvider");
+  }
+
+  return ctx;
+}
+
+export function AnnotationListViewProvider({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const [open, setOpen] = useState<boolean>(false);
+  const [annotations, setAnnotations] = useState<AnnotationEvidence[]>([]);
+  const [accepted, setAccepted] = useState<string[]>([]);
+
+  return (
+    <AnnotationListViewContext.Provider
+      value={{ open, annotations, accepted, setOpen, setAnnotations, setAccepted }}
+    >
+      <div className={cn(className)}>{children}</div>
+    </AnnotationListViewContext.Provider>
+  );
+}
+
+function AnnotationSource({ url, title, content }: AnnotationEvidence) {
+  // og:site_name is better.
+  const name = new URL(url).host;
+
+  return (
+    <a className="hover:bg-default rounded-xl p-2" href={url} target="_blank">
+      <p className="text-muted text-xs">{name}</p>
+      <p className="mt-px line-clamp-1 text-sm">{title || content}</p>
+    </a>
+  );
+}
+
+export function AnnotationListView() {
+  const t = useTranslations();
+  const { open, setOpen, annotations, accepted, setAnnotations, setAccepted } = useAnnotationListView();
+  const acceptedList = annotations.filter((a) => accepted.includes(a.id));
+  const restList = annotations.filter((a) => !accepted.includes(a.id));
+
+  const handleClose = () => {
+    setOpen(false);
+    setAnnotations([]);
+    setAccepted([]);
+  };
+
+  return (
+    <div
+      className={cn(
+        "border-default flex h-full w-2xs flex-col overflow-x-hidden overflow-y-auto border 2xl:w-xs",
+        {
+          "w-0": !open,
+        },
+      )}
+    >
+      <div className="flex items-center justify-between p-2">
+        <p className="text-base">{t("chat.annotation.sources")}</p>
+        <Button isIconOnly variant="ghost" size="sm" onClick={handleClose}>
+          <XIcon className="size-4" />
+        </Button>
+      </div>
+      <Separator />
+      <div className="flex flex-col gap-2 px-1 py-2">
+        {acceptedList.map((a) => (
+          <AnnotationSource key={a.id} {...a} />
+        ))}
+      </div>
+      {restList.length > 0 && (
+        <span className="text-muted mt-4 mb-2 px-2 text-xs">{t("chat.annotation.more")}</span>
+      )}
+      <div className="flex flex-col gap-2 px-1 py-2">
+        {restList.map((a) => (
+          <AnnotationSource key={a.id} {...a} />
+        ))}
+      </div>
+    </div>
+  );
+}

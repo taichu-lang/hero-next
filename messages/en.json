@@ -23,6 +23,10 @@
     "reasoning": {
       "thinking": "Thinking...",
       "thought": "Thought"
+    },
+    "annotation": {
+      "sources": "Sources",
+      "more": "More"
     }
   },
   "theme": {

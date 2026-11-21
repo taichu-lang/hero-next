@@ -4,6 +4,7 @@ import { Button, ButtonProps, Popover } from "@heroui/react";
 import { CopyCheckIcon, CopyIcon, InfoIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { HoverPopover } from "../layout";
 import { copyToClipboard } from "../utils";
 import { useTurnBubbleContext } from "./ChatBubble";
 import { useTurnContext } from "./TurnContext";
@@ -70,23 +71,24 @@ export function ChatTurnInfoAction() {
   }
 
   return (
-    <Popover>
-      <ActionButton aria-label={t("chat.action.turnInfoLabel")}>
-        <InfoIcon className="text-muted size-4" />
-      </ActionButton>
-      <Popover.Content className="min-w-48" placement="top left">
-        <Popover.Dialog>
-          <Popover.Heading>{t("chat.action.dialogTitle")}</Popover.Heading>
-          <dl className="mt-3 space-y-1.5 text-xs">
-            {rows.map(({ key, label, value }) => (
-              <div key={key} className="flex items-center justify-between gap-8">
-                <dt className="text-muted">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
+    <HoverPopover
+      trigger={
+        <ActionButton aria-label={t("chat.action.turnInfoLabel")}>
+          <InfoIcon className="text-muted size-4" />
+        </ActionButton>
+      }
+      className="min-w-48"
+      placement="top left"
+    >
+      <Popover.Heading>{t("chat.action.dialogTitle")}</Popover.Heading>
+      <dl className="mt-3 space-y-1.5 text-xs">
+        {rows.map(({ key, label, value }) => (
+          <div key={key} className="flex items-center justify-between gap-8">
+            <dt className="text-muted">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </HoverPopover>
   );
 }

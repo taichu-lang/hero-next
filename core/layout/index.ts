@@ -3,4 +3,5 @@ export { CarouselMedia, type CarouselMediaProps, type CarouselMediaSlide } from 
 export { DropdownItemEnd, HoverDropdown } from "./Dropdown";
 export { InfiniteScrollView, type InfiniteScrollViewHandle, type InfiniteSection } from "./InfiniteScrollView";
 export { Item } from "./Item";
+export { HoverPopover, type HoverPopoverProps } from "./Popover";
 export { Sidebar, useSidebar, type SidebarProps } from "./Sidebar";
