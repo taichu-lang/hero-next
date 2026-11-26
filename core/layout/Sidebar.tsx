@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, cn, Drawer, ScrollShadow, useMediaQuery, useOverlayState } from "@heroui/react";
+import { usePathname } from "hero-next/i18n/navigation";
 import { PanelLeftCloseIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,7 @@ interface SidebarContextValue {
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
 
-function useSidebar() {
+export function useSidebar() {
   const context = useContext(SidebarContext);
 
   if (!context) {
@@ -110,7 +111,7 @@ export function Sidebar({
             <Drawer.Content placement="left">
               <Drawer.Dialog
                 aria-label="Sidebar"
-                className={cn("flex h-full w-[280px] max-w-[85vw] flex-col", className)}
+                className={cn("flex h-full w-70 max-w-[85vw] flex-col", className)}
               >
                 {children}
               </Drawer.Dialog>
@@ -199,7 +200,7 @@ Sidebar.Item = function SidebarItem({
       icon={icon}
       disabled={disabled}
       onClick={handleActivate}
-      className={isCollapsed ? "w-fit self-center" : ""}
+      className={isCollapsed ? "w-fit self-center" : "items-center"}
     >
       <Item.Content visible={isMobile || !isCollapsed}>{children}</Item.Content>
     </Item>
@@ -230,4 +231,7 @@ Sidebar.Toggler = function SidebarToggler({
   );
 };
 
-export { useSidebar };
+export function MenuItem({ href, ...props }: Omit<SidebarItemProps, "isActive">) {
+  const path = usePathname();
+  return <Sidebar.Item {...props} isActive={href === path} href={href} />;
+}

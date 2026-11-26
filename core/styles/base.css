@@ -141,7 +141,7 @@
   }
 
   .dropdown__popover {
-    @apply rounded-xl;
+    @apply rounded-2xl;
   }
 
   .dropdown__popover [data-slot="dropdown-menu"] {
@@ -149,7 +149,15 @@
   }
 
   .dropdown__menu .menu-item {
-    @apply min-h-8 rounded-lg;
+    @apply min-h-8 rounded-xl;
+  }
+
+  .select__popover {
+    @apply rounded-2xl;
+  }
+
+  .select__popover [data-slot="list-box-item"] {
+    @apply rounded-xl;
   }
 
   /* Placeholder */
@@ -171,11 +179,11 @@
  * Streamdown code blocks.
  *
  * Streamdown nests a bordered body inside a bordered container, which renders as two stacked borders.
- * Restyle it into a single HeroUI surface: a borderless `bg-default` rounded box like HeroUI's prose
+ * Restyle it into a single HeroUI surface: a border-less `bg-default` rounded box like HeroUI's prose
  * code, with the language label on a header strip separated by the same hairline HeroUI tables use.
  * The `data-streamdown` attributes are Streamdown's public styling hooks.
  *
- * Deliberately NOT in a cascade layer: unlayered rules beat Tailwind's utilities layer, where
+ * Deliberately NOT in a cascade layer: un-layered rules beat Tailwind's utilities layer, where
  * Streamdown's own classes live. Moving these into a layer would let those classes win again.
  */
 
@@ -218,7 +226,7 @@
  * border. Flatten to a single transparent bordered box — tables deliberately get no background — and
  * follow HeroUI's table conventions: muted `text-xs` header cells with the short column separators,
  * `separator/50` hairlines between rows. The inner scroll container has no `data-streamdown`
- * attribute, so it is reached via `:has(> table)`. Same unlayered rule as the code block section.
+ * attribute, so it is reached via `:has(> table)`. Same un-layered rule as the code block section.
  */
 
 /* Wrapper: the single border, transparent background. */
@@ -248,7 +256,7 @@
 /* Short column separators between header cells, like HeroUI table columns. */
 [data-streamdown="table-header-cell"]::after {
   content: "";
-  @apply bg-separator pointer-events-none absolute end-0 top-1/2 h-4 w-px -translate-y-1/2 rounded-sm;
+  @apply bg-separator pointer-events-none absolute inset-e-0 top-1/2 h-4 w-px -translate-y-1/2 rounded-sm;
 }
 
 [data-streamdown="table-header-cell"]:last-child:not(:only-child)::after {

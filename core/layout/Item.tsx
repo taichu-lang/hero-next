@@ -81,10 +81,7 @@ export function Item({
         //   re-centers mid-transition as the sidebar width and label width animate together.
         // - Use `transform-none` to disable the pressed scale transform so this matches the Link branch above,
         //   which has no press animation. Can't use `scale-100`.
-        className={cn(
-          className,
-          "justify-start text-start active:transform-none data-[pressed]:transform-none",
-        )}
+        className={cn(className, "justify-start text-start active:transform-none data-pressed:transform-none")}
         isDisabled={disabled}
         variant="ghost"
         onPress={handleActivate}
