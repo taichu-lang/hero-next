@@ -57,6 +57,11 @@ export function TurnBubbleMetadata({
   enableCopy = true,
   enableTurnInfo = false,
 }: TurnBubbleMetadataProps) {
+  // Nothing to show: render no row at all, so the bubble's gap doesn't leave empty space.
+  if (!enableCopy && !enableTurnInfo && !children) {
+    return null;
+  }
+
   return (
     <div
       className={cn("flex items-center", { sm: "gap-1", md: "gap-2", lg: "gap-3" }[spacing], {

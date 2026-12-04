@@ -13,6 +13,7 @@ import {
   TurnContextProvider,
   useTurnContext,
 } from "hero-next/chat";
+import { useMobile } from "hero-next/hooks/useMobile";
 import { LinkIcon } from "hero-next/icons/Link";
 import { HoverPopover } from "hero-next/layout";
 import { HammerIcon } from "lucide-react";
@@ -71,6 +72,9 @@ export const ChatTurn = memo(function ChatTurn({
 });
 
 function UserMessage({ message }: { message: Message }) {
+  // Mobile has native text-selection actions, so the copy button is redundant there.
+  const isMobile = useMobile();
+
   return (
     <TurnBubble role="user" messages={[message]}>
       <MessageBubble variant="filled" radius="lg">
@@ -78,7 +82,7 @@ function UserMessage({ message }: { message: Message }) {
           c.type === "text" ? <Markdown key={`${message.id}-${idx}`}>{c.text}</Markdown> : null,
         )}
       </MessageBubble>
-      <TurnBubbleMetadata reveal="hover" />
+      <TurnBubbleMetadata reveal="hover" enableCopy={!isMobile} />
     </TurnBubble>
   );
 }
