@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
+    "./*": "./core/*.ts",
     "./ui/*": "./core/ui/*.tsx",
     "./hooks/*": "./core/hooks/*.ts",
     "./chat": "./core/chat/index.ts",
