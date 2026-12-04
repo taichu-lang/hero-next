@@ -11,13 +11,15 @@ interface WebToolCallBaseProps {
 
 function WebToolCallBase({ name, Icon, param, completed = false }: WebToolCallBaseProps) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       {completed ? <CircleCheckBigIcon className="text-success size-3.5 shrink-0" /> : <Loading />}
-      <Chip color="accent">
+      <Chip color="accent" className="shrink-0">
         <Icon className="text-muted size-3.5" />
         <Chip.Label>{name}</Chip.Label>
       </Chip>
-      <p className="text-muted text-xs">{param}</p>
+      <p className="text-muted min-w-0 truncate text-xs" title={param}>
+        {param}
+      </p>
     </div>
   );
 }

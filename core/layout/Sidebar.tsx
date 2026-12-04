@@ -148,20 +148,21 @@ function SidebarView({
 
   if (isMobile) {
     return (
-      <Drawer isOpen={isOpen} onOpenChange={setMobileOpen}>
-        <Drawer.Backdrop>
-          <Drawer.Content placement="left">
-            <Drawer.Dialog
-              aria-label="Sidebar"
-              // The drawer spans the full viewport height, so keep its content clear of the notch / status bar
-              // and the home indicator, and of the left cutout in landscape.
-              className={cn("flex h-full w-70 max-w-[85vw] flex-col p-0", "pt-safe pb-safe ps-safe", className)}
-            >
-              {children}
-            </Drawer.Dialog>
-          </Drawer.Content>
-        </Drawer.Backdrop>
-      </Drawer>
+      // Control the backdrop directly instead of wrapping it in <Drawer>: the root is a DialogTrigger, which warns
+      // ("PressResponder was rendered without a pressable child") when it has no trigger, and the toggler lives in
+      // the page header, outside this tree.
+      <Drawer.Backdrop isOpen={isOpen} onOpenChange={setMobileOpen}>
+        <Drawer.Content placement="left">
+          <Drawer.Dialog
+            aria-label="Sidebar"
+            // The drawer spans the full viewport height, so keep its content clear of the notch / status bar
+            // and the home indicator, and of the left cutout in landscape.
+            className={cn("flex h-full w-70 max-w-[85vw] flex-col p-0", "pt-safe pb-safe ps-safe", className)}
+          >
+            {children}
+          </Drawer.Dialog>
+        </Drawer.Content>
+      </Drawer.Backdrop>
     );
   }
 
