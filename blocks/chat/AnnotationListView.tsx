@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, Separator } from "@heroui/react";
+import { Button, Drawer, Separator } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { AnnotationEvidence } from "hero-next/chat";
+import { useMobile } from "hero-next/hooks/useMobile";
 import { XIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { createContext, useContext, useState } from "react";
@@ -63,6 +64,8 @@ function AnnotationSource({ url, title, content }: AnnotationEvidence) {
 export function AnnotationListView() {
   const t = useTranslations();
   const { open, setOpen, annotations, accepted, setAnnotations, setAccepted } = useAnnotationListView();
+  // A side panel would squeeze the chat on phones, use a bottom sheet instead.
+  const isMobile = useMobile();
   const acceptedList = annotations.filter((a) => accepted.includes(a.id));
   const restList = annotations.filter((a) => !accepted.includes(a.id));
 
@@ -72,22 +75,8 @@ export function AnnotationListView() {
     setAccepted([]);
   };
 
-  return (
-    <div
-      className={cn(
-        "border-default flex h-full w-2xs flex-col overflow-x-hidden overflow-y-auto border 2xl:w-xs",
-        {
-          "w-0": !open,
-        },
-      )}
-    >
-      <div className="flex items-center justify-between p-2">
-        <p className="text-base">{t("chat.annotation.sources")}</p>
-        <Button isIconOnly variant="ghost" size="sm" onClick={handleClose}>
-          <XIcon className="size-4" />
-        </Button>
-      </div>
-      <Separator />
+  const list = (
+    <>
       <div className="flex flex-col gap-2 px-1 py-2">
         {acceptedList.map((a) => (
           <AnnotationSource key={a.id} {...a} />
@@ -101,6 +90,47 @@ export function AnnotationListView() {
           <AnnotationSource key={a.id} {...a} />
         ))}
       </div>
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <Drawer isOpen={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
+        <Drawer.Backdrop>
+          <Drawer.Content placement="bottom">
+            <Drawer.Dialog
+              aria-label={t("chat.annotation.sources")}
+              className="px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            >
+              <Drawer.Handle />
+              <Drawer.Header className="px-2">
+                <Drawer.Heading className="text-base">{t("chat.annotation.sources")}</Drawer.Heading>
+              </Drawer.Header>
+              <Drawer.Body className="flex flex-col">{list}</Drawer.Body>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "border-default flex h-full w-2xs shrink-0 flex-col overflow-x-hidden overflow-y-auto border 2xl:w-xs",
+        {
+          "w-0": !open,
+        },
+      )}
+    >
+      <div className="flex items-center justify-between p-2">
+        <p className="text-base">{t("chat.annotation.sources")}</p>
+        <Button isIconOnly variant="ghost" size="sm" onClick={handleClose}>
+          <XIcon className="size-4" />
+        </Button>
+      </div>
+      <Separator />
+      {list}
     </div>
   );
 }

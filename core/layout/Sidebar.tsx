@@ -1,24 +1,24 @@
 "use client";
 
 import { Button, cn, Drawer, ScrollShadow, useMediaQuery, useOverlayState } from "@heroui/react";
+import { useMobile } from "hero-next/hooks/useMobile";
 import { usePathname } from "hero-next/i18n/navigation";
-import { PanelLeftCloseIcon } from "lucide-react";
+import { MenuIcon, PanelLeftCloseIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Item } from "./Item";
 
-const MOBILE_BREAKPOINT = 768;
 const COLLAPSE_BREAKPOINT = 1024;
 const EXPANDED_WIDTH = 280;
 const COLLAPSED_WIDTH = 68;
 
 interface SidebarContextValue {
-  isMobile: boolean;
   isCollapsed: boolean;
   toggleCollapsed: () => void;
   isOpen: boolean;
   closeMobile: () => void;
   toggleMobile: () => void;
+  setMobileOpen: (isOpen: boolean) => void;
 }
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
@@ -27,43 +27,36 @@ export function useSidebar() {
   const context = useContext(SidebarContext);
 
   if (!context) {
-    throw new Error("Sidebar sub-components must be used within a <Sidebar>");
+    throw new Error("Sidebar sub-components must be used within a <Sidebar> or <SidebarProvider>");
   }
 
   return context;
 }
 
-export interface SidebarProps {
+export interface SidebarProviderProps {
   children: ReactNode;
-  className?: string;
-  /** Viewport width, in px, below which the sidebar renders as a Drawer. @default 768 */
-  mobileBreakpoint?: number;
   /** Desktop viewport width, in px, below which the sidebar auto-collapses to a rail. @default 1024 */
   collapseBreakpoint?: number;
-  /** Width in px when expanded. @default 280 */
-  expandedWidth?: number;
-  /** Width in px when collapsed to an icon rail. @default 72 */
-  collapsedWidth?: number;
   /** Controlled collapsed state. When provided, auto-collapse-by-breakpoint is disabled. */
   isCollapsed?: boolean;
   defaultCollapsed?: boolean;
   onCollapsedChange?: (isCollapsed: boolean) => void;
 }
 
-export function Sidebar({
+/**
+ * Owns the sidebar state. Wrap the whole app shell with it when something outside `<Sidebar>` needs the state,
+ * ex: a `<Sidebar.Toggler>` in the page header, which is the only way to open the mobile drawer.
+ * `<Sidebar>` creates its own provider when rendered without one.
+ */
+export function SidebarProvider({
   children,
-  className,
-  mobileBreakpoint = MOBILE_BREAKPOINT,
   collapseBreakpoint = COLLAPSE_BREAKPOINT,
-  expandedWidth = EXPANDED_WIDTH,
-  collapsedWidth = COLLAPSED_WIDTH,
   isCollapsed: isCollapsedProp,
   defaultCollapsed = false,
   onCollapsedChange,
-}: SidebarProps) {
-  const isMobile = useMediaQuery(`(max-width: ${mobileBreakpoint - 1}px)`, {
-    initializeWithValue: false,
-  });
+}: SidebarProviderProps) {
+  // Below the mobile breakpoint (see useMobile) the sidebar renders as a Drawer.
+  const isMobile = useMobile();
   const isBelowCollapseBreakpoint = useMediaQuery(`(max-width: ${collapseBreakpoint - 1}px)`, {
     initializeWithValue: false,
   });
@@ -90,51 +83,100 @@ export function Sidebar({
   }, [isBelowCollapseBreakpoint, isMobile, isControlled, setCollapsed]);
 
   const mobileState = useOverlayState();
+  const { close: closeMobile } = mobileState;
+
+  // Any navigation (sidebar item, conversation link, profile menu...) dismisses the mobile drawer.
+  const pathname = usePathname();
+  useEffect(() => {
+    closeMobile();
+  }, [pathname, closeMobile]);
 
   const context = useMemo<SidebarContextValue>(
     () => ({
-      isMobile,
       isCollapsed,
       toggleCollapsed: () => setCollapsed(!isCollapsed),
       isOpen: mobileState.isOpen,
       closeMobile: mobileState.close,
       toggleMobile: mobileState.toggle,
+      setMobileOpen: mobileState.setOpen,
     }),
-    [isMobile, isCollapsed, mobileState, setCollapsed],
+    [isCollapsed, mobileState, setCollapsed],
   );
+
+  return <SidebarContext.Provider value={context}>{children}</SidebarContext.Provider>;
+}
+
+export interface SidebarProps extends Omit<SidebarProviderProps, "children"> {
+  children: ReactNode;
+  className?: string;
+  /** Width in px when expanded. @default 280 */
+  expandedWidth?: number;
+  /** Width in px when collapsed to an icon rail. @default 68 */
+  collapsedWidth?: number;
+}
+
+export function Sidebar({
+  children,
+  className,
+  expandedWidth,
+  collapsedWidth,
+  ...providerProps
+}: SidebarProps) {
+  const context = useContext(SidebarContext);
+  const view = (
+    <SidebarView className={className} expandedWidth={expandedWidth} collapsedWidth={collapsedWidth}>
+      {children}
+    </SidebarView>
+  );
+
+  // An outer SidebarProvider owns the state, the provider props are ignored in that case.
+  if (context) {
+    return view;
+  }
+
+  return <SidebarProvider {...providerProps}>{view}</SidebarProvider>;
+}
+
+function SidebarView({
+  children,
+  className,
+  expandedWidth = EXPANDED_WIDTH,
+  collapsedWidth = COLLAPSED_WIDTH,
+}: Pick<SidebarProps, "children" | "className" | "expandedWidth" | "collapsedWidth">) {
+  const isMobile = useMobile();
+  const { isCollapsed, isOpen, setMobileOpen } = useSidebar();
 
   if (isMobile) {
     return (
-      <SidebarContext.Provider value={context}>
-        <Drawer state={mobileState}>
-          <Drawer.Backdrop>
-            <Drawer.Content placement="left">
-              <Drawer.Dialog
-                aria-label="Sidebar"
-                className={cn("flex h-full w-70 max-w-[85vw] flex-col", className)}
-              >
-                {children}
-              </Drawer.Dialog>
-            </Drawer.Content>
-          </Drawer.Backdrop>
-        </Drawer>
-      </SidebarContext.Provider>
+      <Drawer isOpen={isOpen} onOpenChange={setMobileOpen}>
+        <Drawer.Backdrop>
+          <Drawer.Content placement="left">
+            <Drawer.Dialog
+              aria-label="Sidebar"
+              // The drawer spans the full viewport height, so keep its content clear of the notch / status bar
+              // and the home indicator, and of the left cutout in landscape.
+              className={cn("flex h-full w-70 max-w-[85vw] flex-col p-0", "pt-safe pb-safe ps-safe", className)}
+            >
+              {children}
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer>
     );
   }
 
   return (
-    <SidebarContext.Provider value={context}>
-      <aside
-        className={cn(
-          "border-default flex h-screen flex-col border-r",
-          "transition-[width] duration-300 ease-in-out motion-reduce:transition-none",
-          className,
-        )}
-        style={{ width: isCollapsed ? collapsedWidth : expandedWidth }}
-      >
-        {children}
-      </aside>
-    </SidebarContext.Provider>
+    <aside
+      className={cn(
+        "border-default flex h-full shrink-0 flex-col border-r",
+        "pt-safe pb-safe ps-safe",
+        "transition-[width] duration-300 ease-in-out motion-reduce:transition-none",
+        className,
+      )}
+      style={{ width: isCollapsed ? collapsedWidth : expandedWidth }}
+    >
+      {children}
+    </aside>
   );
 }
 
@@ -187,7 +229,8 @@ Sidebar.Item = function SidebarItem({
   isActive = false,
   disabled = false,
 }: SidebarItemProps) {
-  const { isCollapsed, isMobile, closeMobile } = useSidebar();
+  const isMobile = useMobile();
+  const { isCollapsed, closeMobile } = useSidebar();
 
   const handleActivate = () => {
     if (isMobile) closeMobile();
@@ -216,7 +259,8 @@ Sidebar.Toggler = function SidebarToggler({
   className,
   "aria-label": ariaLabel = "Toggle sidebar",
 }: SidebarTriggerProps) {
-  const { isMobile, toggleMobile, toggleCollapsed } = useSidebar();
+  const isMobile = useMobile();
+  const { toggleMobile, toggleCollapsed } = useSidebar();
 
   return (
     <Button
@@ -226,7 +270,7 @@ Sidebar.Toggler = function SidebarToggler({
       variant="ghost"
       onPress={isMobile ? toggleMobile : toggleCollapsed}
     >
-      <PanelLeftCloseIcon className="h-4.5 w-4.5" />
+      {isMobile ? <MenuIcon className="h-4.5 w-4.5" /> : <PanelLeftCloseIcon className="h-4.5 w-4.5" />}
     </Button>
   );
 };

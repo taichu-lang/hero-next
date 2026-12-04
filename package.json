@@ -5,6 +5,7 @@
   "private": true,
   "exports": {
     "./ui/*": "./core/ui/*.tsx",
+    "./hooks/*": "./core/hooks/*.ts",
     "./chat": "./core/chat/index.ts",
     "./effects": "./core/effects/index.ts",
     "./layout": "./core/layout/index.ts",

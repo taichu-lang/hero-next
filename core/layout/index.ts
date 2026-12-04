@@ -4,4 +4,11 @@ export { DropdownItemEnd, HoverDropdown } from "./Dropdown";
 export { InfiniteScrollView, type InfiniteScrollViewHandle, type InfiniteSection } from "./InfiniteScrollView";
 export { Item } from "./Item";
 export { HoverPopover, type HoverPopoverProps } from "./Popover";
-export { MenuItem, Sidebar, useSidebar, type SidebarProps } from "./Sidebar";
+export {
+  MenuItem,
+  Sidebar,
+  SidebarProvider,
+  useSidebar,
+  type SidebarProps,
+  type SidebarProviderProps,
+} from "./Sidebar";
