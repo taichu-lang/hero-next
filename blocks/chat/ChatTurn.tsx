@@ -101,12 +101,15 @@ function AssistantContents({ message, streaming = false }: { message: Message; s
       case "reasoning":
         return streaming ? (
           <ChatReasoningStream key={c.id}>
-            <Markdown isAnimating>{c.summary}</Markdown>
+            {/* Show reasoning animation even if summary is none. */}
+            {c.summary && <Markdown isAnimating>{c.summary}</Markdown>}
           </ChatReasoningStream>
         ) : (
-          <ChatReasoning key={c.id}>
-            <Markdown>{c.summary}</Markdown>
-          </ChatReasoning>
+          c.summary && (
+            <ChatReasoning key={c.id}>
+              <Markdown>{c.summary}</Markdown>
+            </ChatReasoning>
+          )
         );
 
       case "tool_call":

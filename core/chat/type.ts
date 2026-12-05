@@ -37,7 +37,8 @@ export interface ToolResultContent {
 export interface ReasoningContent {
   type: "reasoning";
   id: string;
-  summary: string;
+  // Some llm, ex: OpenAI, might only have encrypted content, no summary.
+  summary?: string;
 }
 
 export type MessageContent =

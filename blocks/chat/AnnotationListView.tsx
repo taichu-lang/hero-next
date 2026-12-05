@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Drawer, Separator } from "@heroui/react";
+import { Button, Drawer } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { AnnotationEvidence } from "hero-next/chat";
 import { useMobile } from "hero-next/hooks/useMobile";
@@ -117,19 +117,19 @@ export function AnnotationListView() {
   return (
     <div
       className={cn(
-        "border-default flex h-full w-2xs shrink-0 flex-col overflow-x-hidden overflow-y-auto border 2xl:w-xs",
+        "border-default flex h-full w-2xs shrink-0 flex-col overflow-x-hidden overflow-y-auto border-x 2xl:w-xs",
         {
           "w-0": !open,
         },
       )}
     >
-      <div className="flex items-center justify-between p-2">
+      {/* height + border are same as ChatNav */}
+      <div className="border-default flex h-14 shrink-0 items-center justify-between border-b px-2">
         <p className="text-base">{t("chat.annotation.sources")}</p>
         <Button isIconOnly variant="ghost" size="sm" onClick={handleClose}>
           <XIcon className="size-4" />
         </Button>
       </div>
-      <Separator />
       {list}
     </div>
   );
