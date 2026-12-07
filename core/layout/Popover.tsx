@@ -93,9 +93,11 @@ export function HoverPopover({
           : (trigger as PressableChild)}
       </Pressable>
       <Popover.Content
-        // Modal popovers render a full-screen underlay that steals the pointer from
-        // the trigger, causing mouseleave -> close -> mouseenter -> open flicker.
-        isNonModal
+        // Modal popovers render a full-screen underlay that steals the pointer from the trigger, causing mouseleave
+        // -> close -> mouseenter -> open flicker. Only needed for hover: non-modal popovers aren't dismissed by
+        // outside interaction (only by blur), and tapping a non-focusable area on touch screens doesn't blur, so keep
+        // it modal there to close on outside tap.
+        isNonModal={canHover}
         placement={placement}
         offset={offset}
         className={className}

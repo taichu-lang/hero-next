@@ -23,10 +23,12 @@ export interface MessageBubbleProps {
   variant?: MessageBubbleVariant;
 
   radius?: MessageBubbleRadius;
+
+  [key: `data-${string}`]: string | undefined;
 }
 
 // MessageBubble is the container of one message (user, assistant, or tool).
-export function MessageBubble({ children, variant = "ghost", radius = "md" }: MessageBubbleProps) {
+export function MessageBubble({ children, variant = "ghost", radius = "md", ...props }: MessageBubbleProps) {
   return (
     <div
       className={cn("min-w-0 text-sm", {
@@ -36,6 +38,7 @@ export function MessageBubble({ children, variant = "ghost", radius = "md" }: Me
         "rounded-xl": radius === "md", // 12px
         "rounded-2xl": radius === "lg",
       })}
+      {...props}
     >
       {children}
     </div>

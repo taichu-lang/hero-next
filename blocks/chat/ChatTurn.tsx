@@ -77,7 +77,7 @@ function UserMessage({ message }: { message: Message }) {
 
   return (
     <TurnBubble role="user" messages={[message]}>
-      <MessageBubble variant="filled" radius="lg">
+      <MessageBubble variant="filled" radius="lg" data-role="user" data-message-id={message.id}>
         {message.contents.map((c, idx) =>
           c.type === "text" ? <Markdown key={`${message.id}-${idx}`}>{c.text}</Markdown> : null,
         )}
@@ -93,7 +93,7 @@ function AssistantContents({ message, streaming = false }: { message: Message; s
     switch (c.type) {
       case "text":
         return (
-          <MessageBubble key={`${id}-${idx}`}>
+          <MessageBubble key={`${id}-${idx}`} data-role="assistant" data-message-id={id}>
             <Markdown isAnimating={streaming}>{c.text}</Markdown>
           </MessageBubble>
         );

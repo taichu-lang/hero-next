@@ -9,8 +9,10 @@ import {
   useChatView,
   useChatViewScrollElement,
 } from "hero-next/chat";
+import { SelectionProvider } from "hero-next/layout";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChatPopper } from "./ChatPopper";
 import { ChatTurn } from "./ChatTurn";
 
 // The pin logic reads and writes scrollTop, so it has to run before paint. The list never renders anything on
@@ -308,26 +310,29 @@ export function ChatTurnList({
           flexShrink: 0,
         }}
       >
-        {virtualItems.map((vi) => {
-          const turn = items[vi.index];
-          const streaming = turn === activeTurn;
-          return (
-            <div
-              key={vi.key}
-              data-index={vi.index}
-              ref={virtualizer.measureElement}
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                transform: `translateY(${vi.start}px)`,
-              }}
-            >
-              <ChatTurn turn={turn} draft={streaming ? draft : null} />
-            </div>
-          );
-        })}
+        <SelectionProvider>
+          {virtualItems.map((vi) => {
+            const turn = items[vi.index];
+            const streaming = turn === activeTurn;
+            return (
+              <div
+                key={vi.key}
+                data-index={vi.index}
+                ref={virtualizer.measureElement}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${vi.start}px)`,
+                }}
+              >
+                <ChatTurn turn={turn} draft={streaming ? draft : null} />
+              </div>
+            );
+          })}
+          <ChatPopper />
+        </SelectionProvider>
       </div>
       {/* Spacer is used to pin the newly user message to the top. */}
       <div ref={spacerRef} aria-hidden style={{ height: `${spacer}px`, flexShrink: 0 }} />
