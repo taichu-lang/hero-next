@@ -9,6 +9,7 @@ export { MessageBubble, TurnBubble, TurnBubbleMetadata } from "./ChatBubble";
 export { ChatComposeButton, ChatComposer, ChatComposerDrawer } from "./ChatComposer";
 export { useChatComposer, type ChatComposerValue } from "./ChatComposerInput";
 export { ChatReasoning, ChatReasoningStream } from "./ChatReasoning";
+export { ChatSelectionList } from "./ChatSelectionList";
 export { ChatToolCall } from "./ChatToolCall";
 export { ChatViewProvider, useChatView, useChatViewActions, useChatViewScrollElement } from "./ChatViewContext";
 export { TurnContextProvider, useTurnContext } from "./TurnContext";

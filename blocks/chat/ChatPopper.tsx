@@ -1,14 +1,19 @@
+import { useChatViewActions } from "hero-next/chat";
 import { SelectionPopper, useSelectionContext } from "hero-next/layout";
 
 export function ChatPopper() {
-  const { selection } = useSelectionContext();
+  const { selection, clearSelection } = useSelectionContext();
+  const { addSelection } = useChatViewActions();
 
   const handleAdd = () => {
     if (!selection) {
       return;
     }
 
-    console.log(selection);
+    addSelection(selection.text);
+    // The text has been taken as context; drop the highlight along with the popper.
+    window.getSelection()?.removeAllRanges();
+    clearSelection();
   };
 
   return (

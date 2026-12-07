@@ -10,6 +10,9 @@
     "goToSlide": "Go to slide {index} of {total}"
   },
   "chat": {
+    "selection": {
+      "remove": "Remove"
+    },
     "action": {
       "turnInfoLabel": "Turn info",
       "dialogTitle": "Execution info",

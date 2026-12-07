@@ -10,6 +10,9 @@
     "goToSlide": "跳转到第 {index} 张，共 {total} 张"
   },
   "chat": {
+    "selection": {
+      "remove": "移除"
+    },
     "action": {
       "turnInfoLabel": "回合信息",
       "dialogTitle": "执行信息",

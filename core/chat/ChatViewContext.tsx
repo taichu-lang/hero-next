@@ -20,6 +20,11 @@ export interface ChatViewState {
    */
   loading: boolean;
 
+  /**
+   * Text the user picked from earlier assistant messages, sent as extra context with the next message.
+   */
+  selections: string[];
+
   actions: ChatViewActions;
 }
 
@@ -37,6 +42,15 @@ export interface ChatViewActions {
    * Land a turn that has just settled. Called by the active turn store, not by UI.
    */
   appendTurn: (turn: Turn) => void;
+
+  /**
+   * Add a selected text; a text that is already in the list is ignored.
+   */
+  addSelection: (text: string) => void;
+
+  removeSelection: (index: number) => void;
+
+  clearSelections: () => void;
 }
 
 export type ChatViewStore = StoreApi<ChatViewState>;
@@ -45,11 +59,17 @@ export function createChatViewStore(): ChatViewStore {
   return createStore<ChatViewState>()((set) => ({
     turns: [],
     loading: false,
+    selections: [],
     actions: {
       setLoading: (loading) => set({ loading }),
       hydrate: (turns) =>
         set({ turns: turns.map((turn) => ({ ...turn, messages: MergeToolCallResults(turn.messages) })) }),
       appendTurn: (turn) => set((state) => ({ turns: [...state.turns, turn] })),
+      addSelection: (text) =>
+        set((state) => (state.selections.includes(text) ? state : { selections: [...state.selections, text] })),
+      removeSelection: (index) =>
+        set((state) => ({ selections: state.selections.filter((_, i) => i !== index) })),
+      clearSelections: () => set({ selections: [] }),
     },
   }));
 }
