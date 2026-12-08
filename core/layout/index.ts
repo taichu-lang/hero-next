@@ -13,3 +13,6 @@ export {
   type SidebarProps,
   type SidebarProviderProps,
 } from "./Sidebar";
+export { BottomTabBar, type BottomTab, type BottomTabBarProps } from "./BottomTabBar";
+export { ChipGroup, type ChipGroupItem, type ChipGroupProps } from "./ChipGroup";
+export { LoadMore, type LoadMoreProps } from "./LoadMore";
