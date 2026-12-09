@@ -23,6 +23,7 @@ export interface ToolCallContent {
   name: string;
   arguments: string;
   result?: string; // Assign when the corresponding ToolResultContent is received.
+  media?: MediaContent[]; // The media of the result, ex: the images of the image generation tool.
 }
 
 export interface ToolResultContent {
@@ -30,6 +31,24 @@ export interface ToolResultContent {
   tool_call_id: string; // mapping to ToolCallContent.id
   name: string;
   result: string;
+  media?: MediaContent[];
+}
+
+// A media of the user's media library, ex: an attached or generated image. `uri` is the reference
+// (raven-file://<id>); `url` is where the client loads it from, signed by the server for a limited time.
+export interface MediaContent {
+  type: "media";
+  media_type: string;
+  uri?: string;
+  alt?: string;
+  url?: string;
+}
+
+const MEDIA_URI_SCHEME = "raven-file://";
+
+/** The media library id of a media reference, or undefined. */
+export function MediaID(media: MediaContent): string | undefined {
+  return media.uri?.startsWith(MEDIA_URI_SCHEME) ? media.uri.slice(MEDIA_URI_SCHEME.length) : undefined;
 }
 
 // The reasoning summary of the model. While streaming, `summary` grows with each llm.reasoning.delta;
@@ -42,7 +61,7 @@ export interface ReasoningContent {
 }
 
 export type MessageContent =
-  TextContent | UsageContent | ToolCallContent | ToolResultContent | ReasoningContent;
+  TextContent | UsageContent | ToolCallContent | ToolResultContent | ReasoningContent | MediaContent;
 
 export interface Message {
   id: string;
@@ -137,13 +156,13 @@ export function getTurnKey(turn: Turn): string {
  */
 export function MergeToolCallResults<M extends Message>(messages: M[]): M[] {
   const calls = new Set<string>();
-  const results = new Map<string, string>();
+  const results = new Map<string, ToolResultContent>();
   for (const message of messages) {
     for (const content of message.contents) {
       if (content.type === "tool_call") {
         calls.add(content.id);
       } else if (content.type === "tool_result" && !results.has(content.tool_call_id)) {
-        results.set(content.tool_call_id, content.result);
+        results.set(content.tool_call_id, content);
       }
     }
   }
@@ -156,7 +175,9 @@ export function MergeToolCallResults<M extends Message>(messages: M[]): M[] {
     const contents = message.contents.flatMap((content): MessageContent[] => {
       if (content.type === "tool_call") {
         const result = results.get(content.id);
-        return result === undefined || content.result !== undefined ? [content] : [{ ...content, result }];
+        return result === undefined || content.result !== undefined
+          ? [content]
+          : [{ ...content, result: result.result, media: result.media }];
       }
       // Drop the result only when its call is in the list and therefore carries it now.
       if (content.type === "tool_result" && calls.has(content.tool_call_id)) {
@@ -181,7 +202,7 @@ export function ApplyToolCallResults<M extends Message>(
     return null;
   }
 
-  const pending = new Map(results.map((content) => [content.tool_call_id, content.result]));
+  const pending = new Map(results.map((content) => [content.tool_call_id, content]));
 
   let changed = false;
   const next = messages.map((message) => {
@@ -197,7 +218,7 @@ export function ApplyToolCallResults<M extends Message>(
           const result = pending.get(content.id);
           if (result !== undefined) {
             changed = true;
-            return { ...content, result };
+            return { ...content, result: result.result, media: result.media };
           }
         }
         return content;

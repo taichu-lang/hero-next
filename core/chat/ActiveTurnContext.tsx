@@ -88,7 +88,7 @@ export interface ActiveTurnActions {
    * turn.start. A new turn opens with the user's message(s); a resumed turn (same seq, or no user
    * message) keeps the open turn so the resumed stream continues it.
    */
-  startTurn: (seq: number, messages: Message[]) => void;
+  startTurn: (seq: number, messages: Message[], conversationID?: string) => void;
 
   /**
    * turn.end: the turn is processed completely, so it settles into the conversation — unless it is
@@ -124,9 +124,9 @@ export interface ActiveTurnActions {
 
 export type ActiveTurnStore = StoreApi<ActiveTurnState>;
 
-function newTurn(seq: number, messages: Message[]): Turn {
+function newTurn(seq: number, messages: Message[], conversationID = ""): Turn {
   return {
-    conversation_id: "",
+    conversation_id: conversationID,
     messages,
     turn_seq: seq,
     status: "running",
@@ -181,13 +181,13 @@ export function createActiveTurnStore(onSettle: (turn: Turn) => void): ActiveTur
         });
       },
 
-      startTurn: (seq, messages) => {
+      startTurn: (seq, messages, conversationID) => {
         const { turn } = get();
         if (turn && (messages.length === 0 || turn.turn_seq === seq)) {
           set({ status: "streaming" });
           return;
         }
-        set({ turn: newTurn(seq, messages), draft: null, status: "streaming" });
+        set({ turn: newTurn(seq, messages, conversationID), draft: null, status: "streaming" });
       },
 
       endTurn: (latest) => {

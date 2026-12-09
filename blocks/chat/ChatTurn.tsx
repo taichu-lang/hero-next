@@ -3,8 +3,10 @@
 import { Button, Popover, Typography } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import {
+  ChatMediaList,
   ChatReasoning,
   ChatReasoningStream,
+  MediaContent,
   Message,
   MessageBubble,
   Turn,
@@ -74,9 +76,15 @@ export const ChatTurn = memo(function ChatTurn({
 function UserMessage({ message }: { message: Message }) {
   // Mobile has native text-selection actions, so the copy button is redundant there.
   const isMobile = useMobile();
+  const media = message.contents.filter((c): c is MediaContent => c.type === "media");
 
   return (
     <TurnBubble role="user" messages={[message]}>
+      {media.length > 0 && (
+        <div className="flex justify-end">
+          <ChatMediaList media={media} className="max-h-48 w-40" />
+        </div>
+      )}
       <MessageBubble variant="filled" radius="lg" data-role="user" data-message-id={message.id}>
         {message.contents.map((c, idx) =>
           c.type === "text" ? <Markdown key={`${message.id}-${idx}`}>{c.text}</Markdown> : null,
@@ -89,8 +97,14 @@ function UserMessage({ message }: { message: Message }) {
 
 function AssistantContents({ message, streaming = false }: { message: Message; streaming?: boolean }) {
   const { id, contents } = message;
+  // The images of the image model come as one assistant message; they are shown together.
+  const media = contents.filter((c): c is MediaContent => c.type === "media");
+  const firstMedia = contents.findIndex((c) => c.type === "media");
   return contents.map((c, idx) => {
     switch (c.type) {
+      case "media":
+        return idx === firstMedia ? <ChatMediaList key={`${id}-media`} media={media} className="w-80" /> : null;
+
       case "text":
         return (
           <MessageBubble key={`${id}-${idx}`} data-role="assistant" data-message-id={id}>

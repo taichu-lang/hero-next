@@ -1,5 +1,12 @@
 import { Chip } from "@heroui/react";
-import { ChatToolCall, ToolCallContent, WebFetchToolCall, WebSearchToolCall } from "hero-next/chat";
+import {
+  ChatImageGeneration,
+  ChatToolCall,
+  ImageAspectRatio,
+  ToolCallContent,
+  WebFetchToolCall,
+  WebSearchToolCall,
+} from "hero-next/chat";
 import { CircleCheckBigIcon, HammerIcon, TerminalIcon } from "lucide-react";
 
 interface SkillToolInput {
@@ -17,6 +24,42 @@ interface WebSearchInput {
 interface WebFetchInput {
   query?: string;
   url: string;
+}
+
+interface ImageGenerationInput {
+  prompt?: string;
+  aspect_ratio?: ImageAspectRatio;
+}
+
+interface ImageGenerationOutput {
+  // The media ids of the generated images; the images themselves come with the result media.
+  images: string[];
+  prompt: string;
+}
+
+function parseJSON<T>(text: string): T | null {
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+function ImageGenerationTool({ name, arguments: args, result, media }: ToolCallContent) {
+  const input = parseJSON<ImageGenerationInput>(args) ?? {};
+  // A failed call carries the error text instead of the output json.
+  const output = result === undefined ? undefined : parseJSON<ImageGenerationOutput>(result);
+  const error = result !== undefined && !output?.images ? result : undefined;
+
+  return (
+    <ChatImageGeneration
+      name={name}
+      prompt={output?.prompt ?? input.prompt ?? ""}
+      aspectRatio={input.aspect_ratio ?? "1:1"}
+      images={output?.images ? (media ?? []) : undefined}
+      error={error}
+    />
+  );
 }
 
 function SkillTool({ name, arguments: args }: ToolCallContent) {
@@ -58,6 +101,8 @@ export function ChatToolCalls({ name, ...props }: ToolCallContent) {
       return <SkillTool name={name} {...props} />;
     case "exec_command":
       return <ExecCommandTool name={name} {...props} />;
+    case "image_generation":
+      return <ImageGenerationTool name={name} {...props} />;
     default:
       return null;
   }

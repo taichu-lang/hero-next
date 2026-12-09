@@ -119,6 +119,8 @@ export function ChatComposerProvider({
 
   // The editor is created once, so keep the latest callbacks in refs to avoid stale closures.
   const submitRef = useRef<() => void>(() => {});
+  // The placeholder may change with the mode of the composer (ex: image mode), so it is read through a ref.
+  const placeholderRef = useRef(placeholder);
 
   const editor = useEditor({
     extensions: [
@@ -131,7 +133,7 @@ export function ChatComposerProvider({
         orderedList: false,
         listItem: false,
       }),
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({ placeholder: () => placeholderRef.current ?? "" }),
       SkillNode,
     ],
     editable: true, // the editor is always on, control the sending trigger instead.
@@ -204,6 +206,14 @@ export function ChatComposerProvider({
   useEffect(() => {
     submitRef.current = submit;
   }, [submit]);
+
+  // Placeholder decorations are only recomputed on a transaction, so dispatch an empty one to show the new text.
+  useEffect(() => {
+    placeholderRef.current = placeholder;
+    if (editor && !editor.isDestroyed) {
+      editor.view.dispatch(editor.state.tr);
+    }
+  }, [editor, placeholder]);
 
   const ctx = useMemo<ChatComposerContextValue>(
     () => ({ editor, isEmpty, getValue, addSkill, clear, submit }),
