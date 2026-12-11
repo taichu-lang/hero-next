@@ -2,9 +2,11 @@
 
 import { Chip } from "@heroui/react";
 import Placeholder from "@tiptap/extension-placeholder";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import {
   Editor,
   EditorContent,
+  Extension,
   JSONContent,
   mergeAttributes,
   Node,
@@ -42,10 +44,10 @@ export interface ChatComposerContextValue {
   addSkill: (skill: Skill) => void;
   clear: () => void;
   /**
-   * Submit the current value (no-op if empty or disabled), then clear the input.
-   * Aborting the resulting request is not the composer's job: the request's AbortController
-   * lives in ChatContext (see `beginRequest`/`cancelRequest`), whose lifetime is the chat page
-   * rather than this component, so a request survives the composer instance that started it.
+   * Submit the current value (no-op if empty or disabled), then clear the input. Aborting the resulting
+   * request is not the composer's job: the request's AbortController lives in ChatContext (see
+   * `beginRequest`/`cancelRequest`), whose lifetime is the chat page rather than this component, so a request
+   * survives the composer instance that started it.
    */
   submit: () => void;
 }
@@ -104,7 +106,7 @@ export interface ChatComposerProviderProps {
   disabled?: boolean;
   maxRows?: number;
   placeholder?: string;
-  onSubmit: (value: ChatComposerValue) => void;
+  onSubmit: (value: ChatComposerValue) => void | Promise<boolean>;
   children: React.ReactNode;
 }
 
@@ -119,8 +121,6 @@ export function ChatComposerProvider({
 
   // The editor is created once, so keep the latest callbacks in refs to avoid stale closures.
   const submitRef = useRef<() => void>(() => {});
-  // The placeholder may change with the mode of the composer (ex: image mode), so it is read through a ref.
-  const placeholderRef = useRef(placeholder);
 
   const editor = useEditor({
     extensions: [
@@ -133,7 +133,10 @@ export function ChatComposerProvider({
         orderedList: false,
         listItem: false,
       }),
-      Placeholder.configure({ placeholder: () => placeholderRef.current ?? "" }),
+      // The placeholder may change with the mode of the composer (ex: image mode), so it is read from the
+      // state of the editor, which the effect below keeps up to date.
+      Placeholder.configure({ placeholder: ({ editor }) => placeholderKey.getState(editor.state) ?? "" }),
+      ComposerPlaceholder,
       SkillNode,
     ],
     editable: true, // the editor is always on, control the sending trigger instead.
@@ -194,11 +197,17 @@ export function ChatComposerProvider({
       return;
     }
 
-    // No AbortController is created here: the request sender registers one in ChatContext
-    // (beginRequest), which also aborts any previous in-flight request. That keeps the
-    // controller's lifetime tied to the chat page instead of this provider instance, which
-    // unmounts when navigating away (ex: landing page -> conversation page).
-    onSubmit(value);
+    // No AbortController is created here: the request sender registers one in ChatContext (beginRequest),
+    // which also aborts any previous in-flight request. That keeps the controller's lifetime tied to the
+    // chat page instead of this provider instance, which unmounts when navigating away (ex: landing page
+    //  -> conversation page).
+    const sent = onSubmit(value);
+    if (sent instanceof Promise) {
+      // An async submit keeps the input until it is sent, so a failure does not lose what the user typed.
+      sent.then((ok) => ok && clear());
+      return;
+    }
+
     clear();
   }, [getValue, clear, disabled, onSubmit]);
 
@@ -207,11 +216,10 @@ export function ChatComposerProvider({
     submitRef.current = submit;
   }, [submit]);
 
-  // Placeholder decorations are only recomputed on a transaction, so dispatch an empty one to show the new text.
+  // The transaction carries the text into the plugin state, and recomputes the placeholder decorations.
   useEffect(() => {
-    placeholderRef.current = placeholder;
     if (editor && !editor.isDestroyed) {
-      editor.view.dispatch(editor.state.tr);
+      editor.view.dispatch(editor.state.tr.setMeta(placeholderKey, placeholder ?? ""));
     }
   }, [editor, placeholder]);
 
@@ -222,6 +230,28 @@ export function ChatComposerProvider({
 
   return <ChatComposerContext value={ctx}>{children}</ChatComposerContext>;
 }
+
+const placeholderKey = new PluginKey<string>("composerPlaceholder");
+
+/**
+ * Holds the placeholder text in the state of the editor: the options of an extension are copied when the
+ * editor is created, so they cannot change afterwards. A transaction with the text as its meta updates it.
+ */
+const ComposerPlaceholder = Extension.create({
+  name: "composerPlaceholder",
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<string>({
+        key: placeholderKey,
+        state: {
+          init: () => "",
+          apply: (tr, text) => tr.getMeta(placeholderKey) ?? text,
+        },
+      }),
+    ];
+  },
+});
 
 const SkillNode = Node.create<Skill>({
   name: "skill",

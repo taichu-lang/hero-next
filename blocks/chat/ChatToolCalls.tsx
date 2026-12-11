@@ -4,6 +4,7 @@ import {
   ChatToolCall,
   ImageAspectRatio,
   ToolCallContent,
+  useImageEditor,
   WebFetchToolCall,
   WebSearchToolCall,
 } from "hero-next/chat";
@@ -50,6 +51,7 @@ function ImageGenerationTool({ name, arguments: args, result, media }: ToolCallC
   // A failed call carries the error text instead of the output json.
   const output = result === undefined ? undefined : parseJSON<ImageGenerationOutput>(result);
   const error = result !== undefined && !output?.images ? result : undefined;
+  const openEditor = useImageEditor((s) => s.openEditor);
 
   return (
     <ChatImageGeneration
@@ -58,6 +60,7 @@ function ImageGenerationTool({ name, arguments: args, result, media }: ToolCallC
       aspectRatio={input.aspect_ratio ?? "1:1"}
       images={output?.images ? (media ?? []) : undefined}
       error={error}
+      onSelect={openEditor}
     />
   );
 }

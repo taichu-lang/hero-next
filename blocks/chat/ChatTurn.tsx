@@ -13,6 +13,7 @@ import {
   TurnBubble,
   TurnBubbleMetadata,
   TurnContextProvider,
+  useImageEditor,
   useTurnContext,
 } from "hero-next/chat";
 import { useMobile } from "hero-next/hooks/useMobile";
@@ -81,7 +82,7 @@ function UserMessage({ message }: { message: Message }) {
   return (
     <TurnBubble role="user" messages={[message]}>
       {media.length > 0 && (
-        <div className="flex justify-end">
+        <div className="flex flex-wrap justify-end gap-2">
           <ChatMediaList media={media} className="max-h-48 w-40" />
         </div>
       )}
@@ -97,13 +98,16 @@ function UserMessage({ message }: { message: Message }) {
 
 function AssistantContents({ message, streaming = false }: { message: Message; streaming?: boolean }) {
   const { id, contents } = message;
+  const openEditor = useImageEditor((s) => s.openEditor);
   // The images of the image model come as one assistant message; they are shown together.
   const media = contents.filter((c): c is MediaContent => c.type === "media");
   const firstMedia = contents.findIndex((c) => c.type === "media");
   return contents.map((c, idx) => {
     switch (c.type) {
       case "media":
-        return idx === firstMedia ? <ChatMediaList key={`${id}-media`} media={media} className="w-80" /> : null;
+        return idx === firstMedia ? (
+          <ChatMediaList key={`${id}-media`} media={media} className="w-80" onSelect={openEditor} />
+        ) : null;
 
       case "text":
         return (

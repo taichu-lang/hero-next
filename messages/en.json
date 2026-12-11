@@ -30,6 +30,20 @@
     "annotation": {
       "sources": "Sources",
       "more": "More"
+    },
+    "imageEdit": {
+      "title": "Edit image",
+      "version": "Version {index}",
+      "download": "Download",
+      "brush": "Brush",
+      "eraser": "Eraser",
+      "brushSize": "Brush size",
+      "undo": "Undo",
+      "redo": "Redo",
+      "clear": "Clear region",
+      "help": "Help",
+      "hint": "Paint the region to change, or leave it blank to edit the whole image. The model treats the region as a guide.",
+      "prompt": "Describe the change"
     }
   },
   "theme": {

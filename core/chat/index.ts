@@ -8,10 +8,18 @@ export {
 export { MessageBubble, TurnBubble, TurnBubbleMetadata } from "./ChatBubble";
 export { ChatComposeButton, ChatComposer, ChatComposerDrawer } from "./ChatComposer";
 export { useChatComposer, type ChatComposerValue } from "./ChatComposerInput";
-export { ChatImageGeneration, ChatMediaList, IMAGE_ASPECT_RATIOS, type ImageAspectRatio } from "./ChatImage";
+export {
+  ChatImageGeneration,
+  ChatMediaImage,
+  ChatMediaList,
+  IMAGE_ASPECT_RATIOS,
+  type ImageAspectRatio,
+} from "./ChatImage";
 export { ChatReasoning, ChatReasoningStream } from "./ChatReasoning";
 export { ChatSelectionList } from "./ChatSelectionList";
 export { ChatToolCall } from "./ChatToolCall";
+export { buildMaskPng, type MaskPoint, type MaskStroke } from "./mask";
+export { MaskCanvas, type MaskCanvasProps } from "./MaskCanvas";
 export { ChatViewProvider, useChatView, useChatViewActions, useChatViewScrollElement } from "./ChatViewContext";
 export { TurnContextProvider, useTurnContext } from "./TurnContext";
 export {
@@ -28,4 +36,5 @@ export {
   type ToolResultContent,
   type Turn,
 } from "./type";
+export { sameMedia, useImageEditor, type ImageEditorState } from "./useImageEditor";
 export { WebFetchToolCall, WebSearchToolCall } from "./WebToolCall";

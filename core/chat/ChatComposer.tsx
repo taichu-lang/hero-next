@@ -61,8 +61,10 @@ export interface ChatComposerProps {
    * here: it lives in ChatContext (beginRequest/cancelRequest), whose lifetime is the chat page
    * rather than this composer, so the cancel button keeps working even when the request was
    * started by a composer instance that has since unmounted.
+   *
+   * The input is cleared on submit; an async submit clears it only once it resolves to true.
    */
-  onSubmit: (value: ChatComposerValue) => void;
+  onSubmit: (value: ChatComposerValue) => void | Promise<boolean>;
 }
 
 // TODO(Leo): add collapsed state.
