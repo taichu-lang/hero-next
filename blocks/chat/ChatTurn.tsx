@@ -6,9 +6,11 @@ import {
   ChatMediaList,
   ChatReasoning,
   ChatReasoningStream,
+  ChatSelectionListView,
   MediaContent,
   Message,
   MessageBubble,
+  parseSelections,
   Turn,
   TurnBubble,
   TurnBubbleMetadata,
@@ -78,6 +80,16 @@ function UserMessage({ message }: { message: Message }) {
   // Mobile has native text-selection actions, so the copy button is redundant there.
   const isMobile = useMobile();
   const media = message.contents.filter((c): c is MediaContent => c.type === "media");
+  // The texts the user quoted come back as `<selection>` blocks ahead of what they typed. They are split off
+  // with parseSelections (a regular expression) rather than rendered as a Streamdown custom tag like `skill`:
+  // - A selection's body is markdown copied from a reply. Markdown parses inside the tag, so a blank line or a
+  //   list line ends the paragraph and the tag with it, and the next selections leak into the message.
+  //   `skill` only has attributes, so it is not affected.
+  // - The selections are shown as one ChatSelectionList above the bubble. A tag component renders each tag
+  //   by itself, inside the bubble, and gets rendered nodes rather than the plain text the list needs.
+  // - The copy action reads the raw text, so it has to strip the tags with the same parser anyway.
+  const texts = message.contents.flatMap((c) => (c.type === "text" ? [parseSelections(c.text)] : []));
+  const selections = texts.flatMap((t) => t.selections);
 
   return (
     <TurnBubble role="user" messages={[message]}>
@@ -86,10 +98,13 @@ function UserMessage({ message }: { message: Message }) {
           <ChatMediaList media={media} className="max-h-48 w-40" />
         </div>
       )}
+      {selections.length > 0 && (
+        <div className="flex justify-end">
+          <ChatSelectionListView selections={selections} placement="top-end" />
+        </div>
+      )}
       <MessageBubble variant="filled" radius="lg" data-role="user" data-message-id={message.id}>
-        {message.contents.map((c, idx) =>
-          c.type === "text" ? <Markdown key={`${message.id}-${idx}`}>{c.text}</Markdown> : null,
-        )}
+        {texts.map((t, idx) => (t.text ? <Markdown key={`${message.id}-${idx}`}>{t.text}</Markdown> : null))}
       </MessageBubble>
       <TurnBubbleMetadata reveal="hover" enableCopy={!isMobile} />
     </TurnBubble>

@@ -82,8 +82,25 @@ export type Skill = {
 export function CollectMessageContents(message: Message): string {
   return message.contents
     .filter((content) => content.type === "text")
-    .map((content) => content.text)
+    // The quoted selections are context, not what the user wrote.
+    .map((content) => (message.role === "user" ? parseSelections(content.text).text : content.text))
     .join("");
+}
+
+const LEADING_SELECTION = /^\s*<selection>([\s\S]*?)<\/selection>/;
+
+/**
+ * Splits the `<selection>…</selection>` blocks the server prepends to a sent user message from the text the
+ * user typed: `<selection>A</selection><selection>B</selection>\ntext` → `{ selections: [A, B], text }`.
+ */
+export function parseSelections(raw: string): { selections: string[]; text: string } {
+  const selections: string[] = [];
+  let rest = raw;
+  for (let match = LEADING_SELECTION.exec(rest); match; match = LEADING_SELECTION.exec(rest)) {
+    selections.push(match[1]);
+    rest = rest.slice(match[0].length);
+  }
+  return { selections, text: selections.length > 0 ? rest.replace(/^\s*\n/, "") : raw };
 }
 
 /**

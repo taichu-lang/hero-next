@@ -16,7 +16,11 @@ export {
   type ImageAspectRatio,
 } from "./ChatImage";
 export { ChatReasoning, ChatReasoningStream } from "./ChatReasoning";
-export { ChatSelectionList } from "./ChatSelectionList";
+export {
+  ChatSelectionList,
+  ChatSelectionListView,
+  type ChatSelectionListPlacement,
+} from "./ChatSelectionList";
 export { ChatToolCall } from "./ChatToolCall";
 export { buildMaskPng, type MaskPoint, type MaskStroke } from "./mask";
 export { MaskCanvas, type MaskCanvasProps } from "./MaskCanvas";
@@ -25,6 +29,7 @@ export { TurnContextProvider, useTurnContext } from "./TurnContext";
 export {
   getTurnKey,
   MediaID,
+  parseSelections,
   type AnnotationEvidence,
   type HumanConfirmation,
   type MediaContent,
