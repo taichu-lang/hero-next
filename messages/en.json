@@ -44,6 +44,14 @@
       "help": "Help",
       "hint": "Paint the region to change, or leave it blank to edit the whole image. The model treats the region as a guide.",
       "prompt": "Describe the change"
+    },
+    "attachment": {
+      "image": "Image",
+      "document": "Document",
+      "attachments": "Attachments",
+      "unavailable": "This file is no longer available.",
+      "previewFailed": "Failed to load the preview.",
+      "openInNewTab": "Open in new tab"
     }
   },
   "theme": {

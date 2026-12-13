@@ -6,6 +6,7 @@ export {
   type ChatStatus,
 } from "./ActiveTurnContext";
 export { MessageBubble, TurnBubble, TurnBubbleMetadata } from "./ChatBubble";
+export { ChatAttachmentList } from "./ChatAttachmentList";
 export { ChatComposeButton, ChatComposer, ChatComposerDrawer } from "./ChatComposer";
 export { useChatComposer, type ChatComposerValue } from "./ChatComposerInput";
 export {
@@ -29,10 +30,12 @@ export { TurnContextProvider, useTurnContext } from "./TurnContext";
 export {
   getTurnKey,
   MediaID,
+  mediaKind,
   parseSelections,
   type AnnotationEvidence,
   type HumanConfirmation,
   type MediaContent,
+  type MediaKind,
   type Message,
   type QuestionToolArgs,
   type ReasoningContent,

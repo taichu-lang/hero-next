@@ -3,6 +3,7 @@
 import { Button, Popover, Typography } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import {
+  ChatAttachmentList,
   ChatMediaList,
   ChatReasoning,
   ChatReasoningStream,
@@ -93,13 +94,9 @@ function UserMessage({ message }: { message: Message }) {
 
   return (
     <TurnBubble role="user" messages={[message]}>
-      {media.length > 0 && (
+      {(media.length > 0 || selections.length > 0) && (
         <div className="flex flex-wrap justify-end gap-2">
-          <ChatMediaList media={media} className="max-h-48 w-40" />
-        </div>
-      )}
-      {selections.length > 0 && (
-        <div className="flex justify-end">
+          <ChatAttachmentList media={media} />
           <ChatSelectionListView selections={selections} placement="top-end" />
         </div>
       )}

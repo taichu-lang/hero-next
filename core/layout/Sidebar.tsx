@@ -148,9 +148,9 @@ function SidebarView({
 
   if (isMobile) {
     return (
-      // Control the backdrop directly instead of wrapping it in <Drawer>: the root is a DialogTrigger, which warns
-      // ("PressResponder was rendered without a pressable child") when it has no trigger, and the toggler lives in
-      // the page header, outside this tree.
+      // Control the backdrop directly instead of wrapping it in <Drawer>: the root is a DialogTrigger, which
+      // warns ("PressResponder was rendered without a pressable child") when it has no trigger, and the toggler
+      // lives in the page header, outside this tree.
       <Drawer.Backdrop isOpen={isOpen} onOpenChange={setMobileOpen}>
         <Drawer.Content placement="left">
           <Drawer.Dialog

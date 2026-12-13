@@ -41,7 +41,31 @@ export interface MediaContent {
   media_type: string;
   uri?: string;
   alt?: string;
+  // The file name of an uploaded media, ex: an attached document.
+  name?: string;
   url?: string;
+}
+
+/**
+ * A kind of media, named as the input modalities of the models, so a model with "pdf" input takes the media of
+ * kind pdf. Markdown is text. Mirrors the server's MediaType.Kind.
+ */
+export type MediaKind = "image" | "pdf" | "text";
+
+/** The kind of a media type, or undefined for a type of no known kind. */
+export function mediaKind(mediaType: string): MediaKind | undefined {
+  if (mediaType.startsWith("image/")) {
+    return "image";
+  }
+
+  switch (mediaType) {
+    case "application/pdf":
+      return "pdf";
+    case "text/markdown":
+      return "text";
+    default:
+      return undefined;
+  }
 }
 
 const MEDIA_URI_SCHEME = "raven-file://";
