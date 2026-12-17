@@ -104,11 +104,13 @@ export type Skill = {
 };
 
 export function CollectMessageContents(message: Message): string {
-  return message.contents
-    .filter((content) => content.type === "text")
-    // The quoted selections are context, not what the user wrote.
-    .map((content) => (message.role === "user" ? parseSelections(content.text).text : content.text))
-    .join("");
+  return (
+    message.contents
+      .filter((content) => content.type === "text")
+      // The quoted selections are context, not what the user wrote.
+      .map((content) => (message.role === "user" ? parseSelections(content.text).text : content.text))
+      .join("")
+  );
 }
 
 const LEADING_SELECTION = /^\s*<selection>([\s\S]*?)<\/selection>/;
@@ -269,3 +271,13 @@ export function ApplyToolCallResults<M extends Message>(
 
   return changed ? next : null;
 }
+
+/**
+ * The aspect ratios of image generation, as "W:H".
+ */
+export const IMAGE_ASPECT_RATIOS = ["1:1", "4:3", "3:2", "16:9", "3:4", "2:3", "9:16"] as const;
+
+export type ImageAspectRatio = (typeof IMAGE_ASPECT_RATIOS)[number];
+
+/** Trades the quality of a generated image for the time it takes, "low" being the fastest. */
+export type ImageQuality = "low" | "medium" | "high";

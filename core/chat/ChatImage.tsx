@@ -3,17 +3,16 @@
 import { Chip, Skeleton } from "@heroui/react";
 import { Loading } from "hero-next/effects";
 import { CircleCheckBigIcon, DownloadIcon, ImageIcon, ImageOffIcon } from "lucide-react";
-import { MediaContent, MediaID } from "./type";
+import { ImageAspectRatio, MediaContent, MediaID } from "./type";
 
-/** The aspect ratios the image tool accepts, as "W:H". */
-export type ImageAspectRatio = "1:1" | "3:2" | "2:3";
-
-export const IMAGE_ASPECT_RATIOS: ImageAspectRatio[] = ["1:1", "3:2", "2:3"];
-
-const aspectClass: Record<ImageAspectRatio, string> = {
+const ASPECT_CLASS: Record<ImageAspectRatio, string> = {
   "1:1": "aspect-square w-72",
+  "4:3": "aspect-[4/3] w-96",
   "3:2": "aspect-[3/2] w-96",
+  "16:9": "aspect-video w-96",
+  "3:4": "aspect-[3/4] w-64",
   "2:3": "aspect-[2/3] w-64",
+  "9:16": "aspect-[9/16] w-56",
 };
 
 export interface ChatImageGenerationProps {
@@ -42,7 +41,7 @@ export function ChatImageGeneration({
   onSelect,
 }: ChatImageGenerationProps) {
   const completed = images !== undefined || error !== undefined;
-  const size = aspectClass[aspectRatio] ?? aspectClass["1:1"];
+  const size = ASPECT_CLASS[aspectRatio] ?? ASPECT_CLASS["1:1"];
 
   return (
     <div className="flex max-w-full flex-col gap-2">

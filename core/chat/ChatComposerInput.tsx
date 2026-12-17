@@ -142,10 +142,11 @@ export function ChatComposerProvider({
     editable: true, // the editor is always on, control the sending trigger instead.
     editorProps: {
       attributes: {
-        // `prose` caps the width at 65ch, which would override `w-full` and leave the input
-        // only partly filled in a wide container; `max-w-none` removes that cap.
+        // `prose` caps the width at 65ch, which would override `w-full` and leave the input only partly filled
+        // in a wide container; `max-w-none` removes that cap. `prose` also gives links, bold and inline code
+        // fixed dark colors, unreadable on the dark theme, so they inherit the foreground instead.
         class:
-          "overflow-y-auto focus:outline-none prose prose-sm prose-slate text-foreground px-3 w-full max-w-none",
+          "overflow-y-auto focus:outline-none prose prose-sm prose-slate text-foreground prose-a:text-inherit prose-strong:text-inherit prose-code:text-inherit px-3 w-full max-w-none",
         // Set inline: Tailwind can't generate classes like `max-h-[${n}px]` from runtime values.
         style: `line-height: ${LINE_HEIGHT}px; max-height: ${maxHeight}px;`,
       },

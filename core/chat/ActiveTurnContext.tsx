@@ -200,6 +200,9 @@ export function createActiveTurnStore(onSettle: (turn: Turn) => void): ActiveTur
           set(({ turn }) => (turn ? { turn: { ...turn, ...meta } } : {}));
         }
         if (get().confirmation.length > 0) {
+          // The question tool call gets no result until the user answers, so it must not count as running
+          // in the resumed turn.
+          set({ runningToolCalls: 0 });
           return;
         }
         settle("done");

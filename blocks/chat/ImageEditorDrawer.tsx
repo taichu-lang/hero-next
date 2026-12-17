@@ -31,7 +31,9 @@ export interface ImageEditorComposerContext {
   source: MediaContent;
   /** The image is loaded: a mask can be built. */
   ready: boolean;
-  /** Builds the mask png of the painted region, null when nothing is painted: the whole image is then edited. */
+  /**
+   * Builds the mask png of the painted region, null when nothing is painted: the whole image is then edited.
+   */
   buildMask: () => Promise<Blob | null>;
   /** Clears the painted region, once the edit is sent. */
   clearMask: () => void;
@@ -97,7 +99,8 @@ export function ImageEditorDrawer(props: ImageEditorDrawerProps) {
                 <DownloadIcon className="size-4" />
               </a>
             )}
-            <Modal.CloseTrigger />
+            {/* Absolute by default, which would cover the download button: keep it in the flow of the header. */}
+            <Modal.CloseTrigger className="static" />
           </header>
 
           {source?.url && (
