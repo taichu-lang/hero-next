@@ -200,7 +200,7 @@ export interface SidebarBodyProps {
 Sidebar.Body = function SidebarBody({ children, className }: SidebarBodyProps) {
   return (
     <ScrollShadow className="min-h-0 flex-1" orientation="vertical">
-      <nav className={cn("flex flex-col gap-1 p-2", className)}>{children}</nav>
+      <nav className={cn("flex flex-col p-2", className)}>{children}</nav>
     </ScrollShadow>
   );
 };
