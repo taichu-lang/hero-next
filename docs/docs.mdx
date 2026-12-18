@@ -1,0 +1,278 @@
+# Docs block（blocks/docs）
+
+基于 [fumadocs](https://fumadocs.dev) 的文档 / 博客页面集成方案。只用 `fumadocs-core` 提供的 headless 能力（loader、page tree、TOC、面包屑），界面全部由 HeroUI 组件实现，不安装 `fumadocs-ui`。
+
+适用于任何需要「左侧目录 + 正文 + 右侧本页目录」的内容页面，目前由 raven-portal 的 `/docs` 和 `/blog` 使用。
+
+## 设计
+
+### 分层与三个入口
+
+| 层 | 位置 | 说明 |
+| --- | --- | --- |
+| 内容集合 | 应用内（`defineDocs` / `defineCollections`） | fumadocs-mdx 的构建插件会静态读取这些参数，必须写在应用里，且 `dir` 为字面量，无法放进包中 |
+| loader 配置 | `hero-next/blocks/docs/loader` | 多语言配置、URL 规则、`getContentLocale`。纯函数，不依赖 React |
+| UI 组件 | `hero-next/blocks/docs` | 布局、侧边栏、TOC、MDX 组件等 |
+| 样式 | `hero-next/blocks/docs.css` | 列宽变量与 markdown 排版，由应用按需引入 |
+
+`loader` 单独导出，是为了让应用的数据层（通常是 `lib/source.ts`）不依赖 UI：主入口汇集了 `"use client"` 组件以及 `@heroui/react`、`next-intl/server` 等依赖，而 hero-next 未声明 `"sideEffects": false`，从主入口导入可能把整套组件一起加载。数据层还可能在 React 之外使用（route handler、同步知识库的脚本等），只依赖 `loader` 就不会受影响。
+
+### 布局
+
+文档页分三栏：侧边栏（264px）、正文（最宽 892px，含 `px-page` 内边距）、本页目录（228px），从 `xl` 起栏间距为 48px。
+
+- 屏幕宽于 `max-w-docs`（三栏加两个间距，共 1480px）时，三栏作为一个整体居中，侧边栏与本页目录相距不远，便于配合使用；更窄时侧边栏贴左，正文收窄，本页目录宽度不变。
+- `md` 以下侧边栏收进右侧抽屉，从顶部栏的菜单按钮打开；`xl` 以下隐藏本页目录。
+- 侧边栏与正文顶部栏都是 `h-appbar` 高，品牌与右侧操作按钮位于同一水平线；侧边栏列表、正文、本页目录都从 `pt-8` 开始，三者顶端对齐。
+
+### 样式隔离
+
+- 文档专用的样式只放在 `blocks/docs/styles.css`，不进 `base.css`。不渲染文档的应用不会引入任何文档样式。
+- 文件内定义的东西全部带命名空间：主题变量为 `docs-*`（生成 `max-w-docs-article`、`gap-x-docs-column` 等工具类），类名为 `.doc-*`，不会与应用自己的类冲突。
+- 它只依赖 Tailwind / HeroUI 的 token，以及 base.css 中的两项全局定义：`--spacing-appbar`（顶部栏高度）与 `px-page`（页面水平边距），不受 base.css 中其他规则影响。
+- 组件所用的类由 base.css 中的 `@source` 统一扫描生成（覆盖 hero-next 的 `core` 与 `blocks`），应用无需为 hero-next 另写 `@source`。
+
+### 多语言
+
+- URL 不带语言前缀（如 `/docs/stack`）：`Link`（`hero-next/i18n/navigation`）负责补上当前语言，`usePathname` 负责去掉它。MDX 中以 `/` 开头的链接同样不写语言。
+- 内容按语言放在子目录，即 `content/docs/zh/...`、`content/docs/en/...`（`parser: "dir"`）。
+- 某个语言缺少译文时，显示默认语言（`routing.defaultLocale`）的版本，而不是 404。此时 `page.locale` 仍是请求的语言，内容实际所用的语言要用 `getContentLocale(page)` 获取。
+- 界面文案位于 hero-next messages 的 `docs.*` 命名空间（`title`、`menu`、`toc`、`previous`、`next`、`breadcrumb`、`copy`、`copied`）。应用的同名键会在叶子层级覆盖它们。
+
+### 划词约定
+
+页面中不属于正文内容的界面（代码块的复制按钮、上一篇 / 下一篇）带有 `data-selection-ignore` 属性，基于划词的功能（如 raven-portal 的 `AskSelection`）读取正文时应跳过这些元素。
+
+## 集成
+
+### 1. 依赖
+
+`fumadocs-core` 的版本定义在根 `package.json` 的 `catalog` 中，hero-next 将它声明为可选 peer 依赖。应用中：
+
+```json title="package.json"
+{
+  "dependencies": {
+    "fumadocs-core": "catalog:",
+    "fumadocs-mdx": "16.1.4",
+    "hero-next": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/mdx": "^2.0.14"
+  }
+}
+```
+
+```ts title="next.config.ts"
+import { createMDX } from "fumadocs-mdx/next";
+
+const withMDX = createMDX();
+
+export default withIntl(withMDX(nextConfig));
+```
+
+### 2. 样式
+
+在 `base.css` 之后引入：
+
+```css title="globals.css"
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "hero-next/base.css";
+@import "hero-next/blocks/docs.css";
+```
+
+### 3. 内容来源
+
+```ts title="lib/source.ts"
+import { loader } from "fumadocs-core/source";
+import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
+import { defineDocs } from "fumadocs-mdx/macro";
+import { docsLoaderOptions } from "hero-next/blocks/docs/loader";
+import { z } from "zod";
+
+// 构建插件会静态读取这些参数：保持内联，dir 写成字面量。
+const docs = defineDocs({
+  dir: "content/docs",
+  docs: { schema: pageSchema.extend({ title: z.string() }) },
+  meta: { schema: metaSchema },
+});
+
+export const docsSource = loader(docs.toFumadocsSource(), docsLoaderOptions("/docs"));
+```
+
+### 4. 布局
+
+```tsx title="app/[locale]/docs/layout.tsx"
+import { DocsLayout } from "hero-next/blocks/docs";
+
+export default async function Layout({ children, params }) {
+  const { locale } = await params;
+
+  return (
+    <DocsLayout tree={docsSource.getPageTree(locale)} brand={<HomeLink />} drawerBrand={<Logo />}>
+      {children}
+    </DocsLayout>
+  );
+}
+```
+
+### 5. 页面
+
+```tsx title="app/[locale]/docs/[[...slug]]/page.tsx"
+import { getBreadcrumbItems } from "fumadocs-core/breadcrumb";
+import { findNeighbour } from "fumadocs-core/page-tree";
+import {
+  ContentGrid,
+  DocsBody,
+  DocsBreadcrumb,
+  DocsDescription,
+  DocsTitle,
+  mdxComponents,
+  Pager,
+} from "hero-next/blocks/docs";
+
+export function generateStaticParams() {
+  return docsSource.generateParams("slug", "locale");
+}
+
+export default async function Page({ params }) {
+  const { locale, slug } = await params;
+  const page = docsSource.getPage(slug, locale) ?? notFound();
+  const { body: MDX, toc } = await page.data.load();
+  const t = await getTranslations();
+
+  const tree = docsSource.getPageTree(locale);
+  const { previous, next } = findNeighbour(tree, page.url);
+
+  return (
+    <ContentGrid toc={toc}>
+      <DocsBreadcrumb items={getBreadcrumbItems(page.url, tree)} />
+      <DocsTitle>{page.data.title}</DocsTitle>
+      <DocsDescription>{page.data.description}</DocsDescription>
+      <DocsBody>
+        <MDX components={mdxComponents} />
+      </DocsBody>
+      <Pager
+        previous={previous && { label: t("docs.previous"), title: previous.name, url: previous.url }}
+        next={next && { label: t("docs.next"), title: next.name, url: next.url }}
+      />
+    </ContentGrid>
+  );
+}
+```
+
+博客这类没有侧边栏的页面不使用 `DocsLayout`，用 `DocsAppBar` 做顶部栏，正文同样使用 `ContentGrid`：
+
+```tsx title="app/[locale]/blog/layout.tsx"
+import { DocsAppBar, SiteActions } from "hero-next/blocks/docs";
+
+export default function BlogLayout({ children }) {
+  return (
+    <>
+      <DocsAppBar start={<HomeLink />} end={<SiteActions />} />
+      <main>{children}</main>
+    </>
+  );
+}
+```
+
+## 组件
+
+除特别说明外均从 `hero-next/blocks/docs` 引入。
+
+### 布局
+
+| 组件 | 类型 | 说明 |
+| --- | --- | --- |
+| `DocsLayout` | Server | 文档页外壳：`md` 起为粘性侧边栏加顶部栏，以下为顶部栏加抽屉 |
+| `DocsAppBar` | Server | 粘性半透明顶部栏，`h-appbar` 高，顶部留出安全区；左右两个插槽 |
+| `DocsMobileNav` | Client | `md` 以下的顶部栏与目录抽屉，`DocsLayout` 已包含 |
+| `DocsSidebar` | Client | 由 page tree 渲染的目录：分隔项、可折叠文件夹、当前页高亮 |
+| `ContentGrid` | Server | 正文列加本页目录，在 `max-w-docs-article` 内居中 |
+| `Toc` | Client | 本页目录，左侧折线轨道随滚动高亮当前可见的标题（移植自 fumadocs-ui 的 clerk 风格） |
+| `SiteActions` | Client | 语言切换加主题切换，是 `DocsLayout` 的默认 `actions` |
+
+#### DocsLayoutProps
+
+| 参数 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `tree` | `Root` | — | 当前语言的 page tree，即 `source.getPageTree(locale)` |
+| `brand` | `ReactNode` | — | 侧边栏顶部与移动端顶部栏左侧，通常是链接到首页的 logo |
+| `drawerBrand` | `ReactNode` | `brand` | 移动端抽屉的标题区 |
+| `actions` | `ReactNode` | `<SiteActions />` | 顶部栏右侧与抽屉底部 |
+| `children` | `ReactNode` | — | 页面内容，通常是 `ContentGrid` |
+
+hero-next 不依赖 base-ui，品牌由应用通过 `brand` / `drawerBrand` 传入。
+
+#### 其他布局组件的参数
+
+| 组件 | 参数 |
+| --- | --- |
+| `DocsAppBar` | `start?: ReactNode`、`end?: ReactNode`、`className?: string` |
+| `DocsMobileNav` | `tree`、`brand`、`drawerBrand`、`actions`，含义同上，均必填 |
+| `DocsSidebar` | `tree: Root`；`onNavigate?: () => void`，点击链接时调用（抽屉中用于关闭抽屉） |
+| `ContentGrid` | `toc: TOCItemType[]`，即 `page.data.load()` 返回的 `toc`；`children` |
+| `Toc` | `items: TOCItemType[]`，为空时不渲染 |
+
+`DocsSidebar` 中包含当前页的文件夹会自动展开；从其他页面跳转进来（如点击「下一篇」）时也会展开，用户仍可手动收起。
+
+### 页面内容
+
+| 组件 | 类型 | 说明 |
+| --- | --- | --- |
+| `DocsBreadcrumb` | Server（async） | `items: BreadcrumbItem[]`，即 `getBreadcrumbItems(url, tree)` 的结果，为空时不渲染 |
+| `DocsTitle` | Server | 页面的 h1 |
+| `DocsDescription` | Server | 标题下的说明；`children` 为空时不渲染，可直接传 `page.data.description` |
+| `DocsBody` | Server | HeroUI `Prose` 加上 `.doc-prose`；可传 `className` |
+| `Pager` | Server | `previous?` / `next?: PagerLink`（`label`、`title`、`url`），两侧固定分栏，「下一篇」始终在右侧 |
+
+### MDX
+
+`mdxComponents` 覆盖了以下元素，传给 `MDX` 的 `components` 即可；需要扩展时展开后再追加：`components={{ ...mdxComponents, MyWidget }}`。
+
+| 键 | 组件 | 说明 |
+| --- | --- | --- |
+| `a` | `MdxLink` | 以 `/` 开头的链接用 i18n `Link`（自动补语言），`http(s)` 链接在新标签页打开 |
+| `pre` | `CodeBlock` | 代码块，带标题栏（围栏上写 `title="..."`）和悬停显示的复制按钮 |
+| `table` | `MdxTable` | 外加圆角边框，内容过宽时横向滚动 |
+| `Callout` | `Callout` | 提示框，`type` 为 `info`（默认）、`tip`、`warn`、`danger`，可选 `title` |
+
+`CopyButton` 也单独导出：它复制所在 `figure` 中 `pre` 的文本，可选 `className`。
+
+代码高亮颜色由 shiki 以 `--shiki-light` / `--shiki-dark` 写在每个 token 上，样式表按 `.dark` / `[data-theme="dark"]` 切换。
+
+### loader（`hero-next/blocks/docs/loader`）
+
+| 导出 | 说明 |
+| --- | --- |
+| `docsLoaderOptions(baseUrl)` | 返回 `loader()` 的选项：`baseUrl`、`i18n`，以及不带语言前缀的 `url` |
+| `docsI18n` | fumadocs 的多语言配置，语言列表与默认语言取自 `hero-next/i18n/routing` |
+| `getContentLocale(page)` | 内容实际所用的语言，取自文件路径的第一段 |
+
+## 样式参考
+
+主题变量（定义在 `blocks/docs/styles.css`）：
+
+| 变量 | 值 | 工具类 |
+| --- | --- | --- |
+| `--container-docs-sidebar` | 16.5rem（264px） | `max-w-docs-sidebar` |
+| `--container-docs-content` | 55.75rem（892px） | `max-w-docs-content` |
+| `--container-docs-toc` | 14.25rem（228px） | `max-w-docs-toc` |
+| `--spacing-docs-column` | 3rem（48px） | `gap-x-docs-column` |
+| `--container-docs-article` | 正文 + 间距 + 本页目录 | `max-w-docs-article` |
+| `--container-docs` | 侧边栏 + 间距 + article（1480px） | `max-w-docs` |
+
+用到的全局定义（在 `base.css`）：
+
+| 定义 | 说明 |
+| --- | --- |
+| `--spacing-appbar` | 3.5rem（56px），顶部栏高度，生成 `h-appbar`、`top-appbar`；标题锚点跳转时的 `scroll-margin-top` 也由它计算 |
+| `px-page` | 页面水平边距，`md` 以下 1rem、以上 1.5rem，且不小于安全区 inset |
+
+类名：
+
+| 类 | 说明 |
+| --- | --- |
+| `.doc-prose` | 叠加在 HeroUI `typography-prose` 上：正文字号桌面端 15px、移动端 16px，行高 1.75；标题字号与间距；段落间距 |
+| `.doc-code` | 代码块外框、标题栏，以及 shiki 双主题配色 |
+| `.doc-table` | 表格外框与单元格 |

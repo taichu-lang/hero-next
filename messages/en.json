@@ -57,5 +57,15 @@
   "theme": {
     "light": "Light Mode",
     "dark": "Dark Mode"
+  },
+  "docs": {
+    "title": "Docs",
+    "menu": "Open navigation",
+    "toc": "On this page",
+    "previous": "Previous",
+    "next": "Next",
+    "breadcrumb": "Breadcrumb",
+    "copy": "Copy code",
+    "copied": "Copied"
   }
 }

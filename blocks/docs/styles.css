@@ -1,0 +1,138 @@
+/*
+ * Styles of the docs block (fumadocs docs and blog pages). Import it after `hero-next/base.css`, only in apps that
+ * render docs:
+ *
+ *   @import "hero-next/blocks/docs.css";
+ *
+ * Kept out of base.css so apps without docs get none of it. Everything here is namespaced (`docs-*` theme variables,
+ * `.doc-*` classes) and reads only Tailwind / HeroUI tokens plus `--spacing-appbar` from base.css, so it neither
+ * leaks into the rest of the app nor depends on base.css' own rules. The components are scanned by base.css'
+ * `@source`, like every other hero-next component.
+ */
+
+/*
+ * Column widths of docs and blog pages; each also gives a `max-w-*` utility. From `xl` the columns are separated by
+ * `gap-x-docs-column`. Once the screen is wider than `max-w-docs` (sidebar + text + table of contents + gaps), the
+ * docs page is one block centered as a whole, so the sidebar and the table of contents, which are used together,
+ * stay within a short mouse move of each other; below that width the sidebar sits at the left edge and the text
+ * narrows.
+ */
+@theme {
+  --container-docs-sidebar: 16.5rem; /* 264px: docs navigation */
+  --container-docs-content: 55.75rem; /* 892px: text column, px-page padding included */
+  --container-docs-toc: 14.25rem; /* 228px: table of contents */
+  --spacing-docs-column: 3rem; /* 48px: gap between the columns above, from xl */
+  /* text + gap + toc */
+  --container-docs-article: calc(
+    var(--container-docs-content) + var(--spacing-docs-column) + var(--container-docs-toc)
+  );
+  /* sidebar + gap + text + gap + toc = 1480px */
+  --container-docs: calc(
+    var(--container-docs-sidebar) + var(--spacing-docs-column) + var(--container-docs-article)
+  );
+}
+
+/*
+ * Markdown content of docs and blog, on top of HeroUI's `typography-prose`: smaller headings and text, as on the
+ * HeroUI docs site, plus what it leaves unstyled (paragraph spacing, tables, highlighted code).
+ */
+@layer components {
+  .doc-prose {
+    @apply text-base leading-[1.75] wrap-anywhere md:text-[15px];
+  }
+
+  .doc-prose :is(p, li) {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .doc-prose p {
+    @apply my-4;
+  }
+
+  .doc-prose :is(li, .alert) > p,
+  .doc-prose .alert__description > p {
+    @apply my-1;
+  }
+
+  /*
+   * Callout title: HeroUI renders it as a <p>, so the paragraph rules above would add margins and the text's line
+   * height and push it below the icon. Restore HeroUI's size: a 24px line, as tall as the icon, centered on one row.
+   */
+  .doc-prose .alert__title {
+    @apply my-0 text-sm leading-6;
+  }
+
+  /* Clears the sticky top bar, plus some room, when jumping to an anchor. */
+  .doc-prose :is(h2, h3, h4) {
+    @apply tracking-[-0.015em];
+    scroll-margin-top: calc(var(--spacing-appbar) + 1.5rem);
+  }
+
+  .doc-prose h2 {
+    @apply mt-12 mb-4 text-[1.25em] leading-7;
+  }
+
+  .doc-prose h3 {
+    @apply mt-8 mb-3 text-[1.125em] leading-7;
+  }
+
+  .doc-prose h4 {
+    /* Same size as the text, so no negative tracking (HeroUI's tracking-tight included): it would look smaller. */
+    @apply mt-6 mb-2 text-[1em] leading-6 tracking-normal;
+  }
+
+  .doc-prose > :first-child {
+    @apply mt-0;
+  }
+
+  .doc-prose code {
+    @apply text-[0.875em];
+  }
+
+  .doc-code {
+    @apply bg-surface border-separator my-5 overflow-hidden rounded-xl border;
+  }
+
+  .doc-code figcaption {
+    @apply border-separator text-muted border-b px-4 py-2 font-mono text-xs;
+  }
+
+  .doc-code pre {
+    @apply my-0 rounded-none bg-transparent text-[13px] leading-6;
+  }
+
+  .doc-code code {
+    @apply rounded-none bg-transparent p-0 text-[13px];
+  }
+
+  /* Every token carries both colors inline. */
+  .doc-code code span {
+    color: var(--shiki-light);
+  }
+
+  .dark .doc-code code span,
+  [data-theme="dark"] .doc-code code span {
+    color: var(--shiki-dark);
+  }
+
+  .doc-table {
+    @apply border-separator my-5 overflow-x-auto rounded-xl border;
+  }
+
+  .doc-table table {
+    @apply w-full border-collapse text-start text-[0.9375em];
+  }
+
+  .doc-table :is(th, td) {
+    @apply border-separator min-w-28 border-b px-4 py-2.5 text-start align-top leading-6;
+  }
+
+  .doc-table th {
+    @apply bg-foreground/3 font-medium;
+  }
+
+  .doc-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+}

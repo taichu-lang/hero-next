@@ -188,7 +188,7 @@ export interface SidebarHeaderProps {
 
 Sidebar.Header = function SidebarHeader({ children, className }: SidebarHeaderProps) {
   return (
-    <div className={cn("border-default flex h-14 shrink-0 items-center gap-2 px-3", className)}>{children}</div>
+    <div className={cn("border-default flex h-appbar shrink-0 items-center gap-2 px-3", className)}>{children}</div>
   );
 };
 

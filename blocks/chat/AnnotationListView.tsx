@@ -124,7 +124,7 @@ export function AnnotationListView() {
       )}
     >
       {/* height + border are same as ChatNav */}
-      <div className="border-default flex h-14 shrink-0 items-center justify-between border-b px-2">
+      <div className="border-default flex h-appbar shrink-0 items-center justify-between border-b px-2">
         <p className="text-base">{t("chat.annotation.sources")}</p>
         <Button isIconOnly variant="ghost" size="sm" onClick={handleClose}>
           <XIcon className="size-4" />
