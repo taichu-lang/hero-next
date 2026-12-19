@@ -1,6 +1,13 @@
+import { cn } from "@heroui/react";
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { Link } from "hero-next/i18n/navigation";
 import type { ReactNode } from "react";
+
+/** HeroUI's ghost look: transparent, `default` on hover. */
+const linkClass = cn(
+  "text-default-foreground flex min-w-0 flex-col gap-1 rounded-xl p-3",
+  "hover:bg-default focus-visible:status-focused transition-colors",
+);
 
 export interface PagerLink {
   label: string;
@@ -20,7 +27,7 @@ export function Pager({ previous, next }: { previous?: PagerLink; next?: PagerLi
   return (
     <div data-selection-ignore="" className="border-separator mt-16 grid grid-cols-2 gap-3 border-t pt-6">
       {previous && (
-        <Link href={previous.url} className="hover:bg-foreground/3 flex min-w-0 flex-col gap-1 rounded-xl p-3">
+        <Link href={previous.url} className={linkClass}>
           <span className="text-muted flex items-center gap-1.5 text-[13px]">
             <ArrowLeftIcon className="size-3.5" />
             {previous.label}
@@ -29,10 +36,7 @@ export function Pager({ previous, next }: { previous?: PagerLink; next?: PagerLi
         </Link>
       )}
       {next && (
-        <Link
-          href={next.url}
-          className="hover:bg-foreground/3 col-start-2 flex min-w-0 flex-col items-end gap-1 rounded-xl p-3 text-end"
-        >
+        <Link href={next.url} className={cn(linkClass, "col-start-2 items-end text-end")}>
           <span className="text-muted flex items-center gap-1.5 text-[13px]">
             {next.label}
             <ArrowRightIcon className="size-3.5" />

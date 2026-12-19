@@ -90,6 +90,16 @@
     @apply text-[0.875em];
   }
 
+  /*
+   * Inline code (URLs, paths) is one long unbreakable word: `wrap-anywhere` only splits it once it overflows a line
+   * of its own, so the browser first moves it to the next line and leaves a gap after the preceding text, which is
+   * glaring on phones. break-all lets it start right after the text and wrap at the line end; box-decoration-clone
+   * keeps the padding and rounded corners on each line fragment.
+   */
+  .doc-prose :not(pre) > code {
+    @apply box-decoration-clone break-all;
+  }
+
   .doc-code {
     @apply bg-surface border-separator my-5 overflow-hidden rounded-xl border;
   }

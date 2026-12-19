@@ -60,6 +60,7 @@
   },
   "docs": {
     "title": "Docs",
+    "sections": "Documentation sections",
     "menu": "Open navigation",
     "toc": "On this page",
     "previous": "Previous",
@@ -67,5 +68,10 @@
     "breadcrumb": "Breadcrumb",
     "copy": "Copy code",
     "copied": "Copied"
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "summary": "{start}–{end} of {total}"
   }
 }

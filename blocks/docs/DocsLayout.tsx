@@ -2,6 +2,7 @@ import type { Root } from "fumadocs-core/page-tree";
 import type { ReactNode } from "react";
 import { DocsMobileNav } from "./DocsMobileNav";
 import { DocsSidebar } from "./DocsSidebar";
+import { DocsTabs } from "./DocsTabs";
 import { SiteActions } from "./SiteActions";
 
 export interface DocsLayoutProps {
@@ -17,7 +18,8 @@ export interface DocsLayoutProps {
 }
 
 /**
- * Docs shell: sticky sidebar on the left from `md`, a top bar with a drawer below it. Pages render
+ * Docs shell: sticky sidebar on the left from `md`, a top bar with a drawer below it. Root folders of the tree
+ * become tabs on the left of the top bar, and the sidebar shows the pages of the current tab. Pages render
  * `ContentGrid` inside it for the text column and the table of contents.
  */
 export function DocsLayout({
@@ -39,8 +41,9 @@ export function DocsLayout({
         </div>
       </aside>
       <main className="min-w-0">
-        <div className="bg-background h-appbar sticky top-0 z-20 hidden items-center justify-end px-6 md:flex">
-          {actions}
+        <div className="bg-background h-appbar sticky top-0 z-20 hidden items-center gap-6 px-6 md:flex">
+          <DocsTabs tree={tree} />
+          <div className="ms-auto flex shrink-0 items-center">{actions}</div>
         </div>
         {children}
       </main>

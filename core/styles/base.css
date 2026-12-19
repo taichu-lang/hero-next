@@ -16,6 +16,7 @@
  */
 @source "..";
 @source "../../blocks";
+@source "../../icons";
 
 @theme {
   /* 56px: height of top bars (sidebar header, chat nav, docs top bar...); gives h-appbar, top-appbar... */

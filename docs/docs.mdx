@@ -30,7 +30,7 @@
 - 文档专用的样式只放在 `blocks/docs/styles.css`，不进 `base.css`。不渲染文档的应用不会引入任何文档样式。
 - 文件内定义的东西全部带命名空间：主题变量为 `docs-*`（生成 `max-w-docs-article`、`gap-x-docs-column` 等工具类），类名为 `.doc-*`，不会与应用自己的类冲突。
 - 它只依赖 Tailwind / HeroUI 的 token，以及 base.css 中的两项全局定义：`--spacing-appbar`（顶部栏高度）与 `px-page`（页面水平边距），不受 base.css 中其他规则影响。
-- 组件所用的类由 base.css 中的 `@source` 统一扫描生成（覆盖 hero-next 的 `core` 与 `blocks`），应用无需为 hero-next 另写 `@source`。
+- 组件所用的类由 base.css 中的 `@source` 统一扫描生成（覆盖 hero-next 的 `core`、`blocks` 与 `icons`），应用无需为 hero-next 另写 `@source`。
 
 ### 多语言
 
@@ -45,16 +45,41 @@
 
 ## 集成
 
+以下以 raven-portal 为例，路径均相对于仓库根目录；其他应用把 `raven-portal/` 换成自己的目录即可。
+
+| 步骤 | 文件 | 改动 |
+| --- | --- | --- |
+| 1. 依赖 | `package.json`（根目录） | `catalog` 中定义 `fumadocs-core` 版本（已有，无需重复） |
+| | `raven-portal/package.json` | 加入 `fumadocs-core`、`fumadocs-mdx`、`zod`、`@types/mdx` |
+| | `raven-portal/next.config.ts` | 用 `createMDX()` 包装 Next 配置 |
+| 2. 样式 | `raven-portal/src/styles/globals.css` | 在 `base.css` 之后引入 `hero-next/blocks/docs.css` |
+| 3. 内容 | `raven-portal/content/docs/{locale}/` | 按语言存放 `.mdx` 与 `meta.json` |
+| | `raven-portal/src/lib/source.ts` | 定义集合，用 `docsLoaderOptions` 创建 loader |
+| 4. 布局 | `raven-portal/src/app/[locale]/(content)/docs/layout.tsx` | 使用 `DocsLayout` |
+| 5. 页面 | `raven-portal/src/app/[locale]/(content)/docs/[[...slug]]/page.tsx` | 使用 `ContentGrid` 等页面组件 |
+| 6. 文案（可选） | `raven-portal/messages/{locale}.json` | 覆盖 hero-next 提供的 `docs.*` 文案 |
+
 ### 1. 依赖
 
-`fumadocs-core` 的版本定义在根 `package.json` 的 `catalog` 中，hero-next 将它声明为可选 peer 依赖。应用中：
+`fumadocs-core` 的版本只在根目录 `package.json` 的 `catalog` 中定义一次，hero-next 将它声明为可选 peer 依赖，不使用文档的应用（web、app）无需安装：
 
 ```json title="package.json"
+{
+  "catalog": {
+    "fumadocs-core": "17.0.1"
+  }
+}
+```
+
+应用中按 catalog 引用，改完在根目录执行 `bun install`（不要在应用目录里执行 `bun add`，它会把 `catalog:` 改写为固定版本）：
+
+```json title="raven-portal/package.json"
 {
   "dependencies": {
     "fumadocs-core": "catalog:",
     "fumadocs-mdx": "16.1.4",
-    "hero-next": "workspace:*"
+    "hero-next": "workspace:*",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/mdx": "^2.0.14"
@@ -62,8 +87,12 @@
 }
 ```
 
-```ts title="next.config.ts"
+```ts title="raven-portal/next.config.ts"
 import { createMDX } from "fumadocs-mdx/next";
+import { fileURLToPath } from "node:url";
+
+// raven-portal 是 ESM（"type": "module"），这里没有 __dirname，用 import.meta.url 计算 workspace 根目录。
+const workspaceRoot = fileURLToPath(new URL("..", import.meta.url)).replace(/\/$/, "");
 
 const withMDX = createMDX();
 
@@ -72,25 +101,40 @@ export default withIntl(withMDX(nextConfig));
 
 ### 2. 样式
 
-在 `base.css` 之后引入：
+在 `base.css` 之后引入。base.css 已经通过 `@source` 扫描 hero-next 的组件，这里不需要再写 `@source`：
 
-```css title="globals.css"
+```css title="raven-portal/src/styles/globals.css"
 @import "tailwindcss";
 @import "@heroui/styles";
 @import "hero-next/base.css";
 @import "hero-next/blocks/docs.css";
 ```
 
-### 3. 内容来源
+### 3. 内容
 
-```ts title="lib/source.ts"
+内容按语言放在子目录，目录顺序与分组由各级 `meta.json` 定义：
+
+```text
+raven-portal/content/docs/
+├── zh/
+│   ├── meta.json
+│   ├── index.mdx
+│   └── design/
+│       ├── meta.json
+│       └── layout.mdx
+└── en/
+    ├── meta.json
+    └── index.mdx
+```
+
+```ts title="raven-portal/src/lib/source.ts"
 import { loader } from "fumadocs-core/source";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { docsLoaderOptions } from "hero-next/blocks/docs/loader";
 import { z } from "zod";
 
-// 构建插件会静态读取这些参数：保持内联，dir 写成字面量。
+// 构建插件会静态读取这些参数：保持内联，dir 写成字面量（相对于应用根目录）。
 const docs = defineDocs({
   dir: "content/docs",
   docs: { schema: pageSchema.extend({ title: z.string() }) },
@@ -100,9 +144,59 @@ const docs = defineDocs({
 export const docsSource = loader(docs.toFumadocsSource(), docsLoaderOptions("/docs"));
 ```
 
+#### 侧边栏分组
+
+`meta.json` 有两种写法可以给侧边栏的页面分组，`DocsSidebar` 都支持。两种写法下页面都放在子目录里，URL 相同（如 `/docs/agent/settings/providers`）。
+
+**可折叠文件夹**：在父级的 `pages` 中写子目录名，子目录的 `meta.json` 用 `title` 作为文件夹名。默认是收起的，打开文件夹内的页面时会自动展开；加上 `"defaultOpen": true` 则一开始就展开。
+
+```json title="content/docs/zh/agent/meta.json"
+{
+  "title": "Agent",
+  "root": true,
+  "pages": ["index", "quickstart", "settings"]
+}
+```
+
+```json title="content/docs/zh/agent/settings/meta.json"
+{
+  "title": "设置",
+  "defaultOpen": true,
+  "pages": ["providers"]
+}
+```
+
+**分组标题**：效果类似 HeroUI 文档侧边栏中的 “Data Display”，即一行灰色的标题，不能折叠，页面直接排在它下面。在父级的 `pages` 中用 `---标题---` 写分组标题，再用 `...目录名` 把子目录中的页面展开到当前层级。子目录的 `meta.json` 只需要 `pages` 来排序，`title` 和 `defaultOpen` 都不会生效。
+
+```json title="content/docs/zh/agent/meta.json"
+{
+  "title": "Agent",
+  "root": true,
+  "pages": ["index", "quickstart", "---设置---", "...settings"]
+}
+```
+
+```json title="content/docs/zh/agent/settings/meta.json"
+{
+  "pages": ["providers"]
+}
+```
+
+| | 可折叠文件夹 | 分组标题 |
+| --- | --- | --- |
+| 父级 `pages` | `"settings"` | `"---设置---", "...settings"` |
+| 侧边栏 | 可展开 / 收起的文件夹 | 灰色标题，页面平铺在下面 |
+| 面包屑 | Agent › 设置 › 模型供应商 | Agent › 模型供应商（文件夹已展开，不再是一级） |
+| 适合 | 页面较多，需要收起 | 页面较少，希望一眼看到全部 |
+
+分组标题之后的页面都会排在它下面，直到出现下一个分组标题。分组标题只是一行文字，不对应任何目录，也可以和直接列出的页面一起使用，如 `["index", "---指南---", "install", "usage"]`。
+
 ### 4. 布局
 
-```tsx title="app/[locale]/docs/layout.tsx"
+```tsx title="raven-portal/src/app/[locale]/(content)/docs/layout.tsx"
+import { HomeLink } from "@/components/content/HomeLink";
+import { docsSource } from "@/lib/source";
+import { Logo } from "base-ui/ui/Logo";
 import { DocsLayout } from "hero-next/blocks/docs";
 
 export default async function Layout({ children, params }) {
@@ -118,7 +212,8 @@ export default async function Layout({ children, params }) {
 
 ### 5. 页面
 
-```tsx title="app/[locale]/docs/[[...slug]]/page.tsx"
+```tsx title="raven-portal/src/app/[locale]/(content)/docs/[[...slug]]/page.tsx"
+import { docsSource } from "@/lib/source";
 import { getBreadcrumbItems } from "fumadocs-core/breadcrumb";
 import { findNeighbour } from "fumadocs-core/page-tree";
 import {
@@ -130,6 +225,8 @@ import {
   mdxComponents,
   Pager,
 } from "hero-next/blocks/docs";
+import { getTranslations } from "next-intl/server";
+import { notFound } from "next/navigation";
 
 export function generateStaticParams() {
   return docsSource.generateParams("slug", "locale");
@@ -161,9 +258,10 @@ export default async function Page({ params }) {
 }
 ```
 
-博客这类没有侧边栏的页面不使用 `DocsLayout`，用 `DocsAppBar` 做顶部栏，正文同样使用 `ContentGrid`：
+博客这类没有侧边栏的页面不使用 `DocsLayout`，用 `DocsAppBar` 做顶部栏，正文同样使用 `ContentGrid`（文章页见 `raven-portal/src/app/[locale]/(content)/blog/[slug]/page.tsx`）：
 
-```tsx title="app/[locale]/blog/layout.tsx"
+```tsx title="raven-portal/src/app/[locale]/(content)/blog/layout.tsx"
+import { HomeLink } from "@/components/content/HomeLink";
 import { DocsAppBar, SiteActions } from "hero-next/blocks/docs";
 
 export default function BlogLayout({ children }) {
@@ -173,6 +271,18 @@ export default function BlogLayout({ children }) {
       <main>{children}</main>
     </>
   );
+}
+```
+
+### 6. 文案（可选）
+
+`docs.*` 的默认文案在 `hero-next/messages/{locale}.json` 中。应用要改写某一条时，在自己的 messages 中写同名键即可，应用的值在叶子层级覆盖 hero-next 的值（合并逻辑见 `raven-portal/i18n/request.ts`）：
+
+```json title="raven-portal/messages/zh.json"
+{
+  "docs": {
+    "toc": "目录"
+  }
 }
 ```
 

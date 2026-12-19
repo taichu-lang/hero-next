@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { DocsAppBar } from "./DocsAppBar";
 import { DocsSidebar } from "./DocsSidebar";
+import { DocsTabs } from "./DocsTabs";
 
 export interface DocsMobileNavProps {
   tree: Root;
@@ -47,7 +48,8 @@ export function DocsMobileNav({ tree, brand, drawerBrand, actions }: DocsMobileN
                   {drawerBrand}
                   <Drawer.CloseTrigger className="static" />
                 </Drawer.Header>
-                <Drawer.Body className="p-0">
+                <Drawer.Body className="flex flex-col gap-3 p-0">
+                  <DocsTabs tree={tree} orientation="vertical" onNavigate={state.close} />
                   <DocsSidebar tree={tree} onNavigate={state.close} />
                 </Drawer.Body>
                 <Drawer.Footer className="flex flex-col items-stretch gap-3 p-0">
